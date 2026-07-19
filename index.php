@@ -27,7 +27,9 @@ if(isset($_GET['controller'])){
 } else {
     show_error();
     exit();
+    
 }
+
 
 $action = $_GET['action'] ?? action_default;
 $is_ajax_route = false;
