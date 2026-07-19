@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS `codigos_postales` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `codigo_postal` varchar(10) NOT NULL,
+  `asentamiento` varchar(255) DEFAULT NULL,
+  `tipo_asentamiento` varchar(100) DEFAULT NULL,
+  `municipio` varchar(150) DEFAULT NULL,
+  `estado` varchar(150) DEFAULT NULL,
+  `ciudad` varchar(150) DEFAULT NULL,
+  `zona` varchar(50) DEFAULT NULL,
+  `clave_estado` varchar(10) DEFAULT NULL,
+  `oficina` varchar(20) DEFAULT NULL,
+  `clave_tipo_asentamiento` varchar(10) DEFAULT NULL,
+  `clave_municipio` varchar(10) DEFAULT NULL,
+  `id_asenta_cpcons` varchar(20) DEFAULT NULL,
+  `clave_ciudad` varchar(10) DEFAULT NULL,
+  `hoja_origen` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_cp` (`codigo_postal`),
+  KEY `idx_estado` (`estado`),
+  KEY `idx_municipio` (`municipio`),
+  KEY `idx_zona` (`zona`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
