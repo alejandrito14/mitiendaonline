@@ -9,6 +9,10 @@
                     <i class="bi bi-truck"></i> Datos de Envío y Pago
                 </div>
                 <div class="card-body p-4">
+
+                    <?php if(!empty($payment_error)): ?>
+                        <div class="alert alert-danger" role="alert"><?=htmlspecialchars($payment_error, ENT_QUOTES, 'UTF-8')?></div>
+                    <?php endif; ?>
                     
                     <?php $stats = Utils::statsCarrito(); ?>
                     
@@ -111,7 +115,7 @@
 
                         <input type="hidden" name="stripe_payment_id" id="stripe_payment_id">
                         <input type="hidden" name="stripe_status" id="stripe_status">
-                        <input type="hidden" name="stripe_amount" id="stripe_amount" value="<?=number_format($stats['total_con_descuento'] + (($stats['total_con_descuento'] >= 200) ? 0 : 10), 2, '.', '')?>">
+                        <input type="hidden" name="stripe_amount" id="stripe_amount" value="<?=number_format($stats['total_con_descuento'] + $envio_inicial, 2, '.', '')?>">
                         <input type="hidden" name="stripe_currency" id="stripe_currency" value="<?=STRIPE_CURRENCY?>">
                         <input type="hidden" name="stripe_payment_method" id="stripe_payment_method" value="card">
                         <input type="hidden" name="stripe_brand" id="stripe_brand">
@@ -222,7 +226,6 @@
     async function calcularEnvio(cp){
         const formData = new FormData();
         formData.append('codigo_postal', cp);
-        formData.append('subtotal', subtotalBase);
 
         const response = await fetch('<?=base_url?>pedido/calcularEnvioAjax', {
             method: 'POST',
@@ -319,10 +322,9 @@
             const intentResponse = await fetch('<?=base_url?>pedido/createPaymentIntent', {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
                     'X-Requested-With': 'XMLHttpRequest'
                 },
-                body: ''
+                body: new URLSearchParams({ codigo_postal: codigoPostal.value.trim() })
             });
 
             const intentText = await intentResponse.text();
@@ -336,6 +338,10 @@
             if (intentData.error) {
                 throw new Error(intentData.error.message || intentData.error || 'No se pudo crear el intento de pago.');
             }
+
+            envioPreview.textContent = '$' + Number(intentData.costo_envio).toFixed(2);
+            totalPreview.textContent = '$' + Number(intentData.total).toFixed(2);
+            stripeAmount.value = Number(intentData.total).toFixed(2);
 
             const result = await stripe.confirmCardPayment(intentData.client_secret, {
                 payment_method: {

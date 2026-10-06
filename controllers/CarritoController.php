@@ -104,7 +104,8 @@ class CarritoController {
             $productoModel->setId($producto_id);
             
             // Validar stock específico de la talla al aumentar
-            $stock_real_talla = $productoModel->getStockByTalla($talla_actual);
+            $info_talla = $productoModel->getInfoByTalla($talla_actual);
+            $stock_real_talla = $info_talla ? (int)$info_talla->stock : 0;
             
             if($_SESSION['carrito'][$index]['unidades'] + 1 <= $stock_real_talla){
                 $_SESSION['carrito'][$index]['unidades']++;

@@ -38,24 +38,37 @@
 
             <div class="collapse navbar-collapse" id="navbarSupportedContent">
                 
+                <?php
+                    $is_home = !isset($_GET['controller']) && !isset($_GET['action']);
+                    $current_controller = $_GET['controller'] ?? '';
+                    $current_action = $_GET['action'] ?? '';
+                    $active_category_id = isset($_GET['controller'], $_GET['action'], $_GET['id'])
+                        && $_GET['controller'] === 'categoria'
+                        && $_GET['action'] === 'ver'
+                        ? (int)$_GET['id']
+                        : 0;
+                    $is_contact_active = $current_controller === 'contacto' && $current_action === 'index';
+                    $is_cart_active = $current_controller === 'carrito' && $current_action === 'index';
+                ?>
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0">
                     <li class="nav-item">
-                        <a class="nav-link active" href="<?=base_url?>">Inicio</a>
+                        <a class="nav-link <?=$is_home ? 'active' : ''?>" href="<?=base_url?>" <?=$is_home ? 'aria-current="page"' : ''?>>Inicio</a>
                     </li>
                     
                     <?php 
                         $categorias = Utils::showCategorias();
                         while($cat = $categorias->fetch_object()): 
+                            $is_active_category = $active_category_id === (int)$cat->id;
                     ?>
                         <li class="nav-item">
-                            <a class="nav-link" href="<?=base_url?>categoria/ver?id=<?=$cat->id?>">
+                            <a class="nav-link <?=$is_active_category ? 'active' : ''?>" href="<?=base_url?>categoria/ver?id=<?=$cat->id?>" <?=$is_active_category ? 'aria-current="page"' : ''?>>
                                 <?=$cat->nombre?>
                             </a>
                         </li>
                     <?php endwhile; ?>
 
                     <li class="nav-item">
-                        <a class="nav-link" href="<?=base_url?>contacto/index">Contacto</a>
+                        <a class="nav-link <?=$is_contact_active ? 'active' : ''?>" href="<?=base_url?>contacto/index" <?=$is_contact_active ? 'aria-current="page"' : ''?>>Contacto</a>
                     </li>
                 </ul>
 
@@ -68,11 +81,14 @@
                     
                     <?php $stats = Utils::statsCarrito(); ?>
                     <li class="nav-item me-2">
-                        <a class="nav-link position-relative" href="<?=base_url?>carrito/index">
-                            <i class="bi bi-cart-fill"></i> Carrito
-                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
-                                <?=$stats['count']?>
+                        <a class="nav-link d-flex align-items-center <?=$is_cart_active ? 'active' : ''?>" href="<?=base_url?>carrito/index" <?=$is_cart_active ? 'aria-current="page"' : ''?>>
+                            <span class="position-relative d-inline-flex me-2">
+                                <i class="bi bi-cart-fill"></i>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.6rem;">
+                                    <?=$stats['count']?>
+                                </span>
                             </span>
+                            Carrito
                         </a>
                     </li>
                     

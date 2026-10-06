@@ -178,7 +178,7 @@
                             <?php endif; ?>
 
                             <?php $is_favorito = isset($favoritos_ids) && in_array((int)$pro->id, $favoritos_ids); ?>
-                            <a href="<?=base_url?>favorito/add?id=<?=$pro->id?>" class="btn <?=$is_favorito ? 'btn-danger' : 'btn-outline-danger'?>" title="<?=$is_favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'?>">
+                            <a href="<?=base_url?>favorito/add?id=<?=$pro->id?>" class="js-fav-toggle btn <?=$is_favorito ? 'btn-danger' : 'btn-outline-danger'?>" title="<?=$is_favorito ? 'Quitar de favoritos' : 'Añadir a favoritos'?>">
                                 <i class="bi <?=$is_favorito ? 'bi-heart-fill' : 'bi-heart'?>"></i>
                             </a>
                         </div>
@@ -189,44 +189,6 @@
         <?php endwhile; ?>
     <?php endif; ?>
 </div>
-
-<script>
-(function () {
-    const buttons = document.querySelectorAll('.js-fav-toggle');
-
-    buttons.forEach((btn) => {
-        btn.addEventListener('click', async function (event) {
-            event.preventDefault();
-
-            try {
-                const response = await fetch(btn.href, {
-                    method: 'GET',
-                    headers: {
-                        'X-Requested-With': 'XMLHttpRequest'
-                    }
-                });
-
-                const data = await response.json();
-                if (!data || !data.status) {
-                    return;
-                }
-
-                const icon = btn.querySelector('i');
-                const isActive = btn.classList.contains('btn-danger');
-
-                btn.classList.toggle('btn-danger');
-                btn.classList.toggle('btn-outline-danger');
-                icon.classList.toggle('bi-heart-fill');
-                icon.classList.toggle('bi-heart');
-                btn.setAttribute('title', isActive ? 'Añadir a favoritos' : 'Quitar de favoritos');
-            } catch (error) {
-                console.error('Error actualizando favorito', error);
-                window.location = btn.href;
-            }
-        });
-    });
-})();
-</script>
 
 <?php 
     // Mantener parámetros en la URL

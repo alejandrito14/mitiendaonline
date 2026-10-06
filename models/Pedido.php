@@ -134,7 +134,9 @@ class Pedido {
     }
 
     public function getOne(){
-        $sql = "SELECT * FROM pedidos WHERE id = {$this->id}";
+        $sql = "SELECT p.*, u.nombre AS usuario_nombre, u.apellidos AS usuario_apellidos, u.email AS usuario_email "
+             . "FROM pedidos p INNER JOIN usuarios u ON p.usuario_id = u.id "
+             . "WHERE p.id = {$this->id}";
         $pedido = $this->db->query($sql);
         return $pedido->fetch_object();
     }

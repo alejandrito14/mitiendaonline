@@ -4,6 +4,7 @@ class Usuario {
     private $nombre;
     private $apellidos;
     private $email;
+    private $telefono;
     private $password;
     private $rol;
     private $imagen;
@@ -20,6 +21,7 @@ class Usuario {
     function getNombre() { return $this->nombre; }
     function getApellidos() { return $this->apellidos; }
     function getEmail() { return $this->email; }
+    function getTelefono() { return $this->telefono; }
     function getPassword() { return $this->password; }
     function getRol() { return $this->rol; }
     function getImagen() { return $this->imagen; }
@@ -29,15 +31,29 @@ class Usuario {
     function setNombre($nombre) { $this->nombre = $this->db->real_escape_string($nombre); }
     function setApellidos($apellidos) { $this->apellidos = $this->db->real_escape_string($apellidos); }
     function setEmail($email) { $this->email = $this->db->real_escape_string($email); }
+    function setTelefono($telefono) { $this->telefono = $this->db->real_escape_string($telefono); }
     function setPassword($password) { $this->password = $password; }
     function setRol($rol) { $this->rol = $rol; }
     function setImagen($imagen) { $this->imagen = $imagen; }
     function setTokenReset($token_reset) { $this->token_reset = $token_reset; }
 
     // Guardar usuario
+    public function emailExists(){
+        $result = $this->db->query("SELECT id FROM usuarios WHERE email = '{$this->email}' LIMIT 1");
+        return $result->num_rows > 0;
+    }
+
     public function save(){
-        $sql = "INSERT INTO usuarios VALUES(NULL, '{$this->nombre}', '{$this->apellidos}', '{$this->email}', '{$this->password}', 'user', null, NULL, NULL);";
-        $save = $this->db->query($sql);
+        $sql = "INSERT INTO usuarios (nombre, apellidos, email, telefono, password, rol) "
+             . "VALUES ('{$this->nombre}', '{$this->apellidos}', '{$this->email}', '{$this->telefono}', '{$this->password}', 'user');";
+        try {
+            $save = $this->db->query($sql);
+        } catch(mysqli_sql_exception $e) {
+            if($e->getCode() === 1062){
+                return 'email_exists';
+            }
+            throw $e;
+        }
         return $save ? true : false;
     }
 

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Factura #<?=$pedido->id?> - <?=$empresa->nombre_empresa?></title>
+    <title>Resumen de compra #<?=$pedido->id?> - <?=$empresa->nombre_empresa?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     
     <style>
@@ -93,7 +93,7 @@
 
     <div class="container no-print mb-4 text-center">
         <button onclick="window.print()" class="btn btn-primary btn-lg shadow">
-            <i class="bi bi-printer"></i> Imprimir Factura
+            <i class="bi bi-printer"></i> Imprimir resumen
         </button>
         <button onclick="window.close()" class="btn btn-secondary btn-lg shadow ms-2">
             Cerrar
@@ -120,8 +120,8 @@
             </div>
             
             <div class="col-5 text-end">
-                <div class="invoice-title">FACTURA</div>
-                <div class="fs-5 text-muted">Nº F001-<?=str_pad($pedido->id, 6, '0', STR_PAD_LEFT)?></div>
+                <div class="invoice-title">RESUMEN DE COMPRA</div>
+                <div class="fs-5 text-muted">Pedido Nº <?=str_pad($pedido->id, 6, '0', STR_PAD_LEFT)?></div>
                 <div class="mt-2">
                     <strong>Fecha:</strong> <?=$pedido->fecha?><br>
                     <strong>Pago:</strong> <?=strtoupper($pedido->metodo_pago ?? 'No especificado')?>
@@ -131,9 +131,9 @@
 
         <div class="row mb-5">
             <div class="col-6">
-                <h5 class="border-bottom pb-2">Facturado a:</h5>
-                <p class="mb-1"><strong><?=$_SESSION['identity']->nombre?> <?=$_SESSION['identity']->apellidos?></strong></p>
-                <p class="mb-1"><?=$_SESSION['identity']->email?></p>
+                <h5 class="border-bottom pb-2">Cliente:</h5>
+                <p class="mb-1"><strong><?=$pedido->usuario_nombre?> <?=$pedido->usuario_apellidos?></strong></p>
+                <p class="mb-1"><?=$pedido->usuario_email?></p>
             </div>
             <div class="col-6">
                 <h5 class="border-bottom pb-2">Enviado a:</h5>
@@ -200,8 +200,7 @@
                     </div>
 
                     <?php 
-                        $esperado = $subtotal_productos + $pedido->coste_envio;
-                        $descuento = $esperado - $pedido->coste;
+                        $descuento = $subtotal_productos - $pedido->coste;
                         if($descuento > 0.01):
                     ?>
                         <div class="d-flex justify-content-between mb-2 text-success">
@@ -212,14 +211,14 @@
 
                     <div class="grand-total d-flex justify-content-between">
                         <span>TOTAL PAGADO:</span>
-                        <span><?=Utils::formatPrice($pedido->coste)?></span>
+                        <span><?=Utils::formatPrice($pedido->coste + $pedido->coste_envio)?></span>
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="text-center mt-5 pt-4 border-top text-muted small">
-            <p>Este documento es una representación impresa de una factura electrónica generada por <strong><?=$empresa->nombre_empresa?></strong>.</p>
+            <p>Este documento es un resumen informativo de la compra y no constituye una factura ni un comprobante fiscal.</p>
         </div>
 
     </div>

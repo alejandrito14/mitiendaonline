@@ -41,6 +41,7 @@ if(isset($_GET['controller'], $_GET['action'])){
         ['codigopostal', 'municipios'],
         ['codigopostal', 'ciudades'],
         ['codigopostal', 'buscarCP'],
+        ['favorito', 'add'],
     ];
     foreach($ajax_routes as $route){
         if($_GET['controller'] === $route[0] && $_GET['action'] === $route[1]){

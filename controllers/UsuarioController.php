@@ -15,24 +15,39 @@ class UsuarioController {
         if(isset($_POST)){
             $nombre = isset($_POST['nombre']) ? $_POST['nombre'] : false;
             $apellidos = isset($_POST['apellidos']) ? $_POST['apellidos'] : false;
-            $email = isset($_POST['email']) ? $_POST['email'] : false;
-            $password = isset($_POST['password']) ? $_POST['password'] : false;
+            $email = isset($_POST['email']) ? trim($_POST['email']) : false;
+            $telefono = isset($_POST['telefono']) ? trim($_POST['telefono']) : false;
+            $password = isset($_POST['password']) ? (string)$_POST['password'] : '';
+            $digitos_telefono = $telefono ? preg_replace('/\D/', '', $telefono) : '';
             
-            if($nombre && $apellidos && $email && $password){
+            if(strlen($password) < 8){
+                $_SESSION['register'] = "password_short";
+            }elseif($nombre && $apellidos && $email && strlen($digitos_telefono) === 10 && preg_match('/^[0-9()\s-]+$/', $telefono) && $password){
                 $usuario = new Usuario();
+                $usuario->setEmail($email);
+
+                if($usuario->emailExists()){
+                    $_SESSION['register'] = "email_exists";
+                    $_SESSION['register_email'] = $email;
+                }else{
                 $usuario->setNombre($nombre);
                 $usuario->setApellidos($apellidos);
-                $usuario->setEmail($email);
+                $telefono_formateado = sprintf('(%s) %s-%s', substr($digitos_telefono, 0, 3), substr($digitos_telefono, 3, 3), substr($digitos_telefono, 6, 4));
+                $usuario->setTelefono($telefono_formateado);
                 
                 $password_segura = password_hash($password, PASSWORD_BCRYPT, ['cost'=>4]);
                 $usuario->setPassword($password_segura);
 
                 $save = $usuario->save();
                 
-                if($save){
+                if($save === 'email_exists'){
+                    $_SESSION['register'] = "email_exists";
+                    $_SESSION['register_email'] = $email;
+                }elseif($save){
                     $_SESSION['register'] = "complete";
                 }else{
                     $_SESSION['register'] = "failed";
+                }
                 }
             }else{
                 $_SESSION['register'] = "failed";

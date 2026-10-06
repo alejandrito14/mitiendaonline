@@ -1,6 +1,6 @@
 <?php
 // Cambia esto si tu carpeta se llama diferente
-define("base_url", "http://localhost:8888/mi_tienda/");
+define("base_url", "http://localhost:8888/mitiendaonline/");
 
 // Definimos cuál será el controlador y acción por defecto al entrar a la web
 define("controller_default", "ProductoController");

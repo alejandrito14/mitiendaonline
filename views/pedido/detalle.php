@@ -55,7 +55,7 @@
     <h1>Detalle del pedido #<?= $pedido->id ?></h1>
     <div>
         <a href="<?=base_url?>pedido/factura?id=<?=$pedido->id?>" target="_blank" class="btn btn-outline-dark me-2">
-            <i class="bi bi-printer"></i> Factura
+            <i class="bi bi-printer"></i> Resumen de compra
         </a>
         
         <?php if($pedido->estado == 'confirm'): ?>

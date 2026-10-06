@@ -39,13 +39,50 @@ class PedidoController {
             $asentamiento = isset($_POST['asentamiento']) ? $_POST['asentamiento'] : false;
             $direccion = isset($_POST['direccion']) ? $_POST['direccion'] : false;
             $metodo_pago = isset($_POST['metodo_pago']) ? $_POST['metodo_pago'] : 'No especificado';
+
+            if(!$codigo_postal || !$provincia || !$localidad || !$ciudad || !$direccion || empty($_SESSION['carrito'])){
+                $_SESSION['pedido'] = 'failed';
+                $_SESSION['payment_error'] = 'Completa los datos de envío y verifica que tu carrito tenga productos.';
+                header("Location:".base_url."pedido/hacer");
+                return;
+            }
             
-            $stats = Utils::statsCarrito();
-            $subtotal = (float)$stats['total_con_descuento'];
-            $coste_envio = $this->calcularEnvio($codigo_postal, $subtotal);
+            $totales = $this->calcularTotalesPedido($codigo_postal);
+            $subtotal = $totales['subtotal'];
+            $coste_envio = $totales['envio'];
             $coste = $subtotal;
+            $stripe_details = null;
+
+            if($metodo_pago === 'Tarjeta de Crédito/Débito'){
+                $payment_intent_id = isset($_POST['stripe_payment_id']) && is_string($_POST['stripe_payment_id'])
+                    ? trim($_POST['stripe_payment_id'])
+                    : '';
+                $stripe_details = !empty($payment_intent_id)
+                    && isset($_SESSION['stripe_payment_intent_id'])
+                    && hash_equals($_SESSION['stripe_payment_intent_id'], $payment_intent_id)
+                    ? $this->getStripeChargeDetails($payment_intent_id)
+                    : null;
+
+                unset($_SESSION['stripe_payment_intent_id']);
+
+                $total_esperado_centavos = (int)round($totales['total'] * 100);
+                $total_cobrado_centavos = $stripe_details && is_numeric($stripe_details['amount'])
+                    ? (int)round((float)$stripe_details['amount'] * 100)
+                    : -1;
+
+                if(!$stripe_details
+                    || $stripe_details['status'] !== 'succeeded'
+                    || (int)$stripe_details['usuario_id'] !== (int)$_SESSION['identity']->id
+                    || $total_cobrado_centavos !== $total_esperado_centavos
+                    || strtolower($stripe_details['currency']) !== strtolower(STRIPE_CURRENCY)){
+                    $_SESSION['pedido'] = 'failed';
+                    $_SESSION['payment_error'] = 'No se pudo verificar el pago por el total del pedido. Intenta nuevamente.';
+                    header("Location:".base_url."pedido/hacer");
+                    return;
+                }
+            }
             
-            if($codigo_postal && $provincia && $localidad && $ciudad && $direccion){
+            if($codigo_postal && $provincia && $localidad && $ciudad && $direccion && !empty($_SESSION['carrito'])){
                 $pedido = new Pedido();
                 $pedido->setUsuario_id($_SESSION['identity']->id);
                 $pedido->setProvincia($provincia);
@@ -61,39 +98,21 @@ class PedidoController {
                 $pedido->setMetodoPago($metodo_pago);
                 
                 $save = $pedido->save();
-                $save_linea = $pedido->save_linea();
+                $save_linea = $save ? $pedido->save_linea() : false;
                 
                 if($save && $save_linea){
-                    if(isset($_POST['stripe_payment_id'])){
+                    if($stripe_details){
                         $payment_id = $this->db->real_escape_string($_POST['stripe_payment_id']);
-                        $payment_status = $this->db->real_escape_string($_POST['stripe_status'] ?? 'unknown');
-                        $payment_amount = isset($_POST['stripe_amount']) && is_numeric($_POST['stripe_amount'])
-                            ? (float)$_POST['stripe_amount']
-                            : ((float)$coste + (float)$pedido->getCosteEnvio());
-                        $payment_currency = $this->db->real_escape_string($_POST['stripe_currency'] ?? STRIPE_CURRENCY);
-                        $stripe_payment_method = $this->db->real_escape_string($_POST['stripe_payment_method'] ?? 'card');
-                        $stripe_brand = $this->db->real_escape_string($_POST['stripe_brand'] ?? '');
-                        $stripe_last4 = $this->db->real_escape_string($_POST['stripe_last4'] ?? '');
-                        $stripe_meta = $this->db->real_escape_string($_POST['stripe_meta'] ?? '');
-
-                        $stripe_details = $this->getStripeChargeDetails($_POST['stripe_payment_id']);
-                        if($stripe_details){
-                            if(!empty($stripe_details['brand'])){
-                                $stripe_brand = $this->db->real_escape_string($stripe_details['brand']);
-                            }
-                            if(!empty($stripe_details['last4'])){
-                                $stripe_last4 = $this->db->real_escape_string($stripe_details['last4']);
-                            }
-                            if(!empty($stripe_details['payment_method'])){
-                                $stripe_payment_method = $this->db->real_escape_string($stripe_details['payment_method']);
-                            }
-                            if(!empty($stripe_details['currency'])){
-                                $payment_currency = $this->db->real_escape_string($stripe_details['currency']);
-                            }
-                            if(isset($stripe_details['amount']) && is_numeric($stripe_details['amount'])){
-                                $payment_amount = (float)$stripe_details['amount'];
-                            }
-                        }
+                        $payment_status = 'succeeded';
+                        $payment_amount = (float)$stripe_details['amount'];
+                        $payment_currency = $this->db->real_escape_string($stripe_details['currency']);
+                        $stripe_payment_method = 'card';
+                        $stripe_brand = $this->db->real_escape_string($stripe_details['brand']);
+                        $stripe_last4 = $this->db->real_escape_string($stripe_details['last4']);
+                        $stripe_meta = $this->db->real_escape_string(json_encode([
+                            'payment_intent' => $_POST['stripe_payment_id'],
+                            'status' => $stripe_details['status']
+                        ]));
 
                         $pedido_id = (int)$pedido->getId();
                         $sql_pay = "INSERT INTO pagos (pedido_id, pasarela, payment_id, estado, monto, moneda, payment_method, card_brand, card_last4, meta, created_at)
@@ -136,10 +155,26 @@ class PedidoController {
                 return;
             }
 
-            require_once 'helpers/utils.php';
-            $stats = Utils::statsCarrito();
-            $amount_decimal = $stats['total_con_descuento'] + (($stats['total_con_descuento'] >= 200) ? 0 : 10);
-            $amount_cents = (int) round($amount_decimal * 100);
+            if(empty($_SESSION['identity']) || empty($_SESSION['carrito'])){
+                http_response_code(400);
+                echo json_encode(['error' => 'Tu carrito está vacío o tu sesión expiró.']);
+                return;
+            }
+
+            $codigo_postal = trim($_POST['codigo_postal'] ?? '');
+            if($codigo_postal === ''){
+                http_response_code(400);
+                echo json_encode(['error' => 'Ingresa tu código postal para calcular el envío.']);
+                return;
+            }
+
+            $totales = $this->calcularTotalesPedido($codigo_postal);
+            $amount_cents = (int)round($totales['total'] * 100);
+            if($amount_cents <= 0){
+                http_response_code(400);
+                echo json_encode(['error' => 'El total del pedido debe ser mayor a cero.']);
+                return;
+            }
 
             $secret_key = STRIPE_SECRET_KEY;
             $currency = STRIPE_CURRENCY;
@@ -147,7 +182,8 @@ class PedidoController {
             $data = http_build_query([
                 'amount' => $amount_cents,
                 'currency' => $currency,
-                'payment_method_types[]' => 'card'
+                'payment_method_types[]' => 'card',
+                'metadata[usuario_id]' => (string)$_SESSION['identity']->id
             ]);
 
             $ch = curl_init();
@@ -181,6 +217,16 @@ class PedidoController {
                 return;
             }
 
+            if(empty($decoded['id']) || empty($decoded['client_secret'])){
+                http_response_code(500);
+                echo json_encode(['error' => 'Stripe no devolvió un intento de pago válido.']);
+                return;
+            }
+
+            $_SESSION['stripe_payment_intent_id'] = $decoded['id'];
+            $decoded['subtotal'] = $totales['subtotal'];
+            $decoded['costo_envio'] = $totales['envio'];
+            $decoded['total'] = $totales['total'];
             echo json_encode($decoded);
         } catch (Throwable $e) {
             http_response_code(500);
@@ -196,15 +242,14 @@ class PedidoController {
             return;
         }
 
-        $codigo_postal = $_POST['codigo_postal'] ?? '';
-        $subtotal = isset($_POST['subtotal']) ? (float)$_POST['subtotal'] : 0;
-        $envio = $this->calcularEnvio($codigo_postal, $subtotal);
+        $codigo_postal = trim($_POST['codigo_postal'] ?? '');
+        $totales = $this->calcularTotalesPedido($codigo_postal);
 
         echo json_encode([
             'codigo_postal' => $codigo_postal,
-            'subtotal' => $subtotal,
-            'costo_envio' => $envio,
-            'total' => $subtotal + $envio
+            'subtotal' => $totales['subtotal'],
+            'costo_envio' => $totales['envio'],
+            'total' => $totales['total']
         ]);
     }
 
@@ -238,9 +283,10 @@ class PedidoController {
             return [
                 'brand' => $card['brand'] ?? '',
                 'last4' => $card['last4'] ?? '',
-                'payment_method' => $charge['payment_method'] ?? 'card',
+                'status' => $decoded['status'] ?? '',
+                'usuario_id' => $decoded['metadata']['usuario_id'] ?? 0,
                 'currency' => $decoded['currency'] ?? STRIPE_CURRENCY,
-                'amount' => isset($decoded['amount_received']) ? ((float)$decoded['amount_received'] / 100) : (isset($decoded['amount']) ? ((float)$decoded['amount'] / 100) : null),
+                'amount' => isset($decoded['amount_received']) ? ((float)$decoded['amount_received'] / 100) : null,
             ];
         }
 
@@ -278,6 +324,18 @@ class PedidoController {
         }
 
         return $envioBase;
+    }
+
+    private function calcularTotalesPedido($codigo_postal){
+        $stats = Utils::statsCarrito();
+        $subtotal = round((float)$stats['total_con_descuento'], 2);
+        $envio = round($this->calcularEnvio($codigo_postal, $subtotal), 2);
+
+        return [
+            'subtotal' => $subtotal,
+            'envio' => $envio,
+            'total' => round($subtotal + $envio, 2)
+        ];
     }
 
     public function confirmado(){
@@ -374,6 +432,8 @@ class PedidoController {
         }
         
         require_once 'views/pedido/mis_pedidos.php';
+            $payment_error = $_SESSION['payment_error'] ?? '';
+            unset($_SESSION['payment_error']);
     }
 
     public function estado(){

@@ -188,6 +188,7 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `nombre` varchar(100) COLLATE utf8mb4_general_ci NOT NULL,
   `apellidos` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `email` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
+  `telefono` varchar(30) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `password` varchar(255) COLLATE utf8mb4_general_ci NOT NULL,
   `rol` varchar(20) COLLATE utf8mb4_general_ci DEFAULT NULL,
   `token_reset` varchar(255) COLLATE utf8mb4_general_ci DEFAULT NULL,
