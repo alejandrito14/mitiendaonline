@@ -1,0 +1,11 @@
+<?php
+
+return [
+    'host' => 'smtp.ionos.mx',
+    'port' => 587,
+    'username' => 'alejandrodev@speeddev.mx',
+    'password' => 'Superman1402.',
+    'encryption' => 'tls',
+    'from_email' => 'alejandrodev@speeddev.mx',
+    'from_name' => 'Mi  ',
+];

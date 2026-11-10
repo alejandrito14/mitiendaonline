@@ -12,7 +12,7 @@ class Categoria {
     // Getters y Setters (Los mantenemos por buena práctica)
     function getId() { return $this->id; }
     function getNombre() { return $this->nombre; }
-    function setId($id) { $this->id = $id; }
+    function setId($id) { $this->id = (int)$id; }
     function setNombre($nombre) { $this->nombre = $this->db->real_escape_string($nombre); }
 
     // Listar todas las categorías
@@ -21,16 +21,33 @@ class Categoria {
         return $categorias;
     }
 
+    // Listar categorías incluyendo la cantidad de productos asignados.
+    public function getAllWithProductCount() {
+        $sql = "SELECT c.*, COUNT(p.id) AS productos_asignados
+                FROM categorias c
+                LEFT JOIN productos p ON p.categoria_id = c.id
+                GROUP BY c.id, c.nombre
+                ORDER BY c.id ASC";
+        return $this->db->query($sql);
+    }
+
     // Obtener una categoría específica
     public function getOne(){
         $sql = "SELECT * FROM categorias WHERE id={$this->id}";
         $categoria = $this->db->query($sql);
-        return $categoria->fetch_object();
+        return $categoria ? $categoria->fetch_object() : false;
+    }
+
+    // Contar productos asignados a esta categoría antes de eliminarla.
+    public function getProductCount() {
+        $sql = "SELECT COUNT(*) AS total FROM productos WHERE categoria_id={$this->id}";
+        $result = $this->db->query($sql);
+        return $result ? (int)$result->fetch_object()->total : 0;
     }
 
     // Guardar categoría
     public function save(){
-        $sql = "INSERT INTO categorias VALUES(NULL, '{$this->nombre}');";
+        $sql = "INSERT INTO categorias (nombre) VALUES ('{$this->nombre}');";
         $save = $this->db->query($sql);
         return $save ? true : false;
     }
@@ -40,5 +57,11 @@ class Categoria {
         $sql = "UPDATE categorias SET nombre='{$this->nombre}' WHERE id={$this->id}";
         $save = $this->db->query($sql);
         return $save ? true : false;
+    }
+
+    // El controlador valida primero que no haya productos asignados.
+    public function delete(){
+        $sql = "DELETE FROM categorias WHERE id={$this->id}";
+        return $this->db->query($sql) ? true : false;
     }
 }

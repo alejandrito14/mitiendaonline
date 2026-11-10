@@ -1,6 +1,7 @@
 <?php
 require_once 'models/Categoria.php';
 require_once 'models/Producto.php';
+require_once 'models/Configuracion.php';
 
 class CategoriaController {
     
@@ -27,6 +28,16 @@ class CategoriaController {
             $producto = new Producto();
             $producto->setCategoria_id($id);
             $productos = $producto->getAllCategory();
+
+            $configModel = new Configuracion();
+            $config = $configModel->getAll();
+            $whatsapp_codigo_pais = preg_replace('/[^0-9]/', '', (string)($config->whatsapp_codigo_pais ?? ''));
+            $whatsapp_numero = preg_replace('/[^0-9]/', '', (string)($config->whatsapp_numero ?? ''));
+            $whatsapp_activo = (string)($config->whatsapp_activo ?? '0') === '1'
+                && preg_match('/^[0-9]{1,3}$/', $whatsapp_codigo_pais)
+                && preg_match('/^[0-9]{6,14}$/', $whatsapp_numero)
+                && strlen($whatsapp_codigo_pais . $whatsapp_numero) <= 15;
+            $whatsapp_numero_completo = $whatsapp_codigo_pais . $whatsapp_numero;
         }
         
         require_once 'views/categoria/ver.php';

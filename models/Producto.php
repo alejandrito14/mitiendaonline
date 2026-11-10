@@ -166,9 +166,16 @@ class Producto {
         return $this->db->query($sql);
     }
 
-    public function busqueda($texto){
+    public function busqueda($texto, $categoria_id = null){
         $texto = $this->db->real_escape_string($texto);
-        $sql = "SELECT * FROM productos WHERE nombre LIKE '%$texto%' AND activo = 1 ORDER BY id DESC";
+        $sql = "SELECT p.*, c.nombre AS catnombre
+                FROM productos p
+                INNER JOIN categorias c ON c.id = p.categoria_id
+                WHERE p.nombre LIKE '%$texto%' AND p.activo = 1";
+        if(!empty($categoria_id)){
+            $sql .= " AND p.categoria_id = " . (int)$categoria_id;
+        }
+        $sql .= " ORDER BY p.id DESC";
         return $this->db->query($sql);
     }
     

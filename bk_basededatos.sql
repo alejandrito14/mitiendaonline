@@ -51,7 +51,10 @@ INSERT INTO `configuracion` (`id`, `nombre`, `valor`) VALUES
 	(4, 'direccion', 'Av. Principal 123, Lima - Perú'),
 	(5, 'telefono', '(01) 555-0123'),
 	(6, 'email', 'contacto@tiendamaster.com'),
-	(7, 'logo', 'logo_empresa.png');
+	(7, 'logo', 'logo_empresa.png'),
+	(8, 'whatsapp_activo', '0'),
+	(9, 'whatsapp_codigo_pais', '52'),
+	(10, 'whatsapp_numero', '');
 
 -- Volcando estructura para tabla tienda_master.cupones
 CREATE TABLE IF NOT EXISTS `cupones` (

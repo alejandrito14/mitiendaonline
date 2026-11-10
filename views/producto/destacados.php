@@ -13,13 +13,13 @@
             ?>
                 <div class="carousel-item <?= $activeBanner ? 'active' : '' ?>" data-bs-interval="5000">
                     <a href="<?=!empty($banner->enlace) ? $banner->enlace : '#'?>" class="text-decoration-none">
-                        <div class="position-relative" style="min-height: 320px; background: linear-gradient(135deg, #111827 0%, #1f2937 45%, #374151 100%);">
+                        <div class="position-relative" style="min-height: 320px; background: linear-gradient(135deg, #171717 0%, #242424 52%, #5a4700 100%);">
                             <img src="<?=base_url?>assets/img/banners/<?=$banner->imagen?>" class="w-100 h-100 position-absolute top-0 start-0" style="object-fit: cover; opacity: 0.38;" alt="<?=$banner->titulo?>">
                             <div class="position-relative container h-100 d-flex align-items-center py-5" style="min-height: 320px;">
                                 <div class="row w-100 align-items-center">
                                     <div class="col-lg-7 text-white">
                                         <span class="badge bg-danger mb-3 px-3 py-2">Destacado</span>
-                                        <h2 class="display-5 fw-bold mb-3"><?=$banner->titulo?></h2>
+                                        <h2 class="display-5 fw-bold mb-3 text-white"><?=$banner->titulo?></h2>
                                         <p class="lead mb-4"><?=nl2br(htmlspecialchars($banner->subtitulo))?></p>
                                         <?php if(!empty($banner->enlace) && $banner->enlace !== '#'): ?>
                                             <span class="btn btn-light btn-lg px-4">Ver más</span>
@@ -96,9 +96,9 @@
 
 <h1 class="text-center mb-4">Catálogo de Productos</h1>
 
-<div class="card mb-4 bg-light border-0">
+<div class="card mb-4 bg-light border-0 catalog-filters">
     <div class="card-body">
-        <form action="<?=base_url?>" method="GET" class="row g-3 align-items-end">
+        <form action="<?=base_url?>" method="GET" class="row g-3 align-items-end catalog-filter-form">
             
             <div class="col-md-3">
                 <label class="form-label text-muted small">Precio Mínimo</label>
@@ -175,6 +175,12 @@
                                 </a>
                             <?php else: ?>
                                 <button class="btn btn-danger flex-grow-1 me-2" disabled>AGOTADO</button>
+                            <?php endif; ?>
+
+                            <?php if($whatsapp_activo): ?>
+                                <a href="https://wa.me/<?=$whatsapp_numero_completo?>?text=<?=rawurlencode('Hola, me interesa el producto: ' . $pro->nombre)?>" target="_blank" rel="noopener noreferrer" class="btn btn-success product-action-whatsapp me-2" title="WhatsApp" aria-label="WhatsApp">
+                                    <i class="bi bi-whatsapp"></i>
+                                </a>
                             <?php endif; ?>
 
                             <?php $is_favorito = isset($favoritos_ids) && in_array((int)$pro->id, $favoritos_ids); ?>

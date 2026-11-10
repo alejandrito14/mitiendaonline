@@ -74,9 +74,19 @@
 
                         <button type="submit" class="btn btn-primary btn-lg px-4">Añadir al Carrito</button>
                     </form>
+                    <?php if(!empty($whatsapp_url)): ?>
+                        <a href="<?=htmlspecialchars($whatsapp_url, ENT_QUOTES, 'UTF-8')?>" target="_blank" rel="noopener noreferrer" class="btn btn-success product-action-whatsapp btn-lg mt-3">
+                            <i class="bi bi-whatsapp"></i> WhatsApp
+                        </a>
+                    <?php endif; ?>
                 <?php else: ?>
                     <p class="text-danger fw-bold"><i class="bi bi-x-circle-fill"></i> Producto Agotado</p>
                     <button class="btn btn-secondary btn-lg px-5" disabled>Sin Stock</button>
+                    <?php if(!empty($whatsapp_url)): ?>
+                        <a href="<?=htmlspecialchars($whatsapp_url, ENT_QUOTES, 'UTF-8')?>" target="_blank" rel="noopener noreferrer" class="btn btn-success product-action-whatsapp btn-lg mt-3">
+                            <i class="bi bi-whatsapp"></i> WhatsApp
+                        </a>
+                    <?php endif; ?>
                 <?php endif; ?>
             </div>
         </div>

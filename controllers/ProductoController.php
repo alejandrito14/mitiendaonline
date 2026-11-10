@@ -18,6 +18,17 @@ class ProductoController {
             $favorito->setUsuario_id($_SESSION['identity']->id);
             $favoritos_ids = $favorito->getIdsByUser();
         }
+
+        $configModel = new Configuracion();
+        $config = $configModel->getAll();
+        $whatsapp_codigo_pais = preg_replace('/[^0-9]/', '', (string)($config->whatsapp_codigo_pais ?? ''));
+        $whatsapp_numero = preg_replace('/[^0-9]/', '', (string)($config->whatsapp_numero ?? ''));
+        $whatsapp_activo = (string)($config->whatsapp_activo ?? '0') === '1'
+            && preg_match('/^[0-9]{1,3}$/', $whatsapp_codigo_pais)
+            && preg_match('/^[0-9]{6,14}$/', $whatsapp_numero)
+            && strlen($whatsapp_codigo_pais . $whatsapp_numero) <= 15;
+        $whatsapp_numero_completo = $whatsapp_codigo_pais . $whatsapp_numero;
+
         $min_price = isset($_GET['min_price']) && $_GET['min_price'] != '' ? (float)$_GET['min_price'] : null;
         $max_price = isset($_GET['max_price']) && $_GET['max_price'] != '' ? (float)$_GET['max_price'] : null;
         $sort = isset($_GET['sort']) ? $_GET['sort'] : 'new'; 
@@ -48,6 +59,21 @@ class ProductoController {
 
                 $stocks_tallas = $producto->getStocksTallas();
                 $galeria = $producto->getImages();
+
+                $configModel = new Configuracion();
+                $config = $configModel->getAll();
+                $whatsapp_codigo_pais = preg_replace('/[^0-9]/', '', (string)($config->whatsapp_codigo_pais ?? ''));
+                $whatsapp_numero = preg_replace('/[^0-9]/', '', (string)($config->whatsapp_numero ?? ''));
+                $whatsapp_activo = (string)($config->whatsapp_activo ?? '0') === '1';
+                $whatsapp_url = null;
+
+                if($whatsapp_activo
+                    && preg_match('/^[0-9]{1,3}$/', $whatsapp_codigo_pais)
+                    && preg_match('/^[0-9]{6,14}$/', $whatsapp_numero)
+                    && strlen($whatsapp_codigo_pais . $whatsapp_numero) <= 15){
+                    $mensaje_whatsapp = 'Hola, me interesa el producto: ' . $pro->nombre;
+                    $whatsapp_url = 'https://wa.me/' . $whatsapp_codigo_pais . $whatsapp_numero . '?text=' . rawurlencode($mensaje_whatsapp);
+                }
 
                 if(!isset($_SESSION['historial'])) $_SESSION['historial'] = [];
                 $key = array_search($id, $_SESSION['historial']);
@@ -228,9 +254,10 @@ class ProductoController {
 
     public function buscar(){
         if(isset($_POST['busqueda'])){
-            $busqueda = $_POST['busqueda'];
+            $busqueda = trim((string)$_POST['busqueda']);
+            $categoria_id = isset($_POST['categoria_id']) ? (int)$_POST['categoria_id'] : 0;
             $producto = new Producto();
-            $productos = $producto->busqueda($busqueda);
+            $productos = $producto->busqueda($busqueda, $categoria_id);
             require_once 'views/producto/busqueda.php';
         }else{
             header('Location:'.base_url);

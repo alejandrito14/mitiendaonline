@@ -41,8 +41,16 @@ class Configuracion {
 
     // Actualizar un valor específico
     public function setValue($key, $val) {
+        $key = $this->db->real_escape_string($key);
         $val = $this->db->real_escape_string($val);
-        $sql = "UPDATE configuracion SET valor = '$val' WHERE nombre = '$key'";
+        $exists = $this->db->query("SELECT id FROM configuracion WHERE nombre = '$key' LIMIT 1");
+
+        if($exists && $exists->num_rows > 0){
+            $sql = "UPDATE configuracion SET valor = '$val' WHERE nombre = '$key'";
+        } else {
+            $sql = "INSERT INTO configuracion (nombre, valor) VALUES ('$key', '$val')";
+        }
+
         return $this->db->query($sql);
     }
 

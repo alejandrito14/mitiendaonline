@@ -1,7 +1,7 @@
-<?php if(isset($busqueda)): ?>
+<?php if(isset($busqueda) && $busqueda !== ''): ?>
     <h1 class="text-center mb-5">Resultados de: "<?= htmlspecialchars($busqueda) ?>"</h1>
 <?php else: ?>
-    <h1 class="text-center mb-5">Resultados de búsqueda</h1>
+    <h1 class="text-center mb-5">Productos de la categoría seleccionada</h1>
 <?php endif; ?>
 
 <?php if($productos->num_rows == 0): ?>

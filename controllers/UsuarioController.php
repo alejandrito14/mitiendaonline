@@ -1,5 +1,6 @@
 <?php
 require_once 'models/Usuario.php';
+require_once 'helpers/mailer.php';
 
 class UsuarioController {
     
@@ -152,38 +153,45 @@ class UsuarioController {
     }
 
     public function olvide(){
+        if(!isset($_SESSION['reset_csrf'])){
+            $_SESSION['reset_csrf'] = bin2hex(random_bytes(32));
+        }
         require_once 'views/usuario/olvide.php';
     }
 
     public function send_reset(){
-        if(isset($_POST['email'])){
-            $email = $_POST['email'];
-            $token = bin2hex(random_bytes(50));
-            
+        $csrf = $_POST['csrf_token'] ?? '';
+        $email = filter_var(trim($_POST['email'] ?? ''), FILTER_VALIDATE_EMAIL);
+        $csrfValid = isset($_SESSION['reset_csrf']) && is_string($csrf)
+            && hash_equals($_SESSION['reset_csrf'], $csrf);
+
+        // Respuesta genérica para no revelar si el correo está registrado.
+        if($csrfValid && $email){
             $usuario = new Usuario();
             $usuario->setEmail($email);
-            $usuario->setTokenReset($token);
-            
-            $save = $usuario->saveToken();
-            
-            if($save){
-                $link = base_url . "usuario/restablecer?token=" . $token;
-                $_SESSION['reset_status'] = "sent";
-                $_SESSION['reset_link_simulation'] = $link;
-            } else {
-                $_SESSION['reset_status'] = "failed";
+            $cuenta = $usuario->findByEmail($email);
+
+            if($cuenta){
+                $token = bin2hex(random_bytes(32));
+                if($usuario->saveToken($token, RESET_TOKEN_TTL_MINUTES, $email)){
+                    $link = rtrim(base_url, '/') . "/usuario/restablecer?token=" . urlencode($token);
+                    if(!sendPasswordResetEmail($cuenta->email, $cuenta->nombre, $link)){
+                        $usuario->clearResetToken($email);
+                    }
+                }
             }
         }
+
+        $_SESSION['reset_status'] = "sent";
         header("Location:".base_url.'usuario/olvide');
     }
 
     public function restablecer(){
-        if(isset($_GET['token'])){
-            $token = $_GET['token'];
+        $token = $_GET['token'] ?? '';
+        if(preg_match('/^[a-f0-9]{64}$/', $token)){
             $usuarioModel = new Usuario();
-            $usuarioModel->setTokenReset($token);
-            $usuario = $usuarioModel->getByToken();
-            
+            $usuario = $usuarioModel->getByToken($token);
+
             if($usuario){
                 require_once 'views/usuario/restablecer.php';
             } else {
@@ -195,23 +203,24 @@ class UsuarioController {
     }
 
     public function save_new_password(){
-        if(isset($_POST['token']) && isset($_POST['password'])){
-            $token = $_POST['token'];
-            $password = $_POST['password'];
-            
-            $usuario = new Usuario();
-            $usuario->setTokenReset($token);
-            $password_segura = password_hash($password, PASSWORD_BCRYPT, ['cost'=>4]);
-            $usuario->setPassword($password_segura);
-            
-            $update = $usuario->updatePasswordByToken();
-            
-            if($update){
-                $_SESSION['reset_complete'] = true;
-                header("Location:".base_url."usuario/login");
-            }
+        $token = $_POST['token'] ?? '';
+        $password = (string)($_POST['password'] ?? '');
+
+        if(!preg_match('/^[a-f0-9]{64}$/', $token) || strlen($password) < 8){
+            $_SESSION['reset_error'] = 'password_short';
+            header("Location:" . base_url . "usuario/restablecer?token=" . urlencode($token));
+            return;
+        }
+
+        $usuario = new Usuario();
+        $passwordSegura = password_hash($password, PASSWORD_DEFAULT);
+        $update = $usuario->updatePasswordByToken($token, $passwordSegura);
+
+        if($update){
+            $_SESSION['reset_complete'] = true;
+            header("Location:".base_url."usuario/login");
         } else {
-            header("Location:".base_url);
+            echo "<h1 class='text-center mt-5 text-danger'>El enlace es inválido o ya expiró.</h1>";
         }
     }
 

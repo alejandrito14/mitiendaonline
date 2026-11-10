@@ -16,28 +16,6 @@
                     
                     <?php $stats = Utils::statsCarrito(); ?>
                     
-                    <?php $envio_inicial = isset($config_envio->envio_base) ? (float)$config_envio->envio_base : 0; ?>
-                    <div class="alert alert-secondary mb-4">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
-                                Subtotal: <strong class="text-dark">$<?=number_format($stats['total_con_descuento'], 2)?></strong>
-                                <?php if($stats['descuento'] > 0): ?>
-                                    <small class="text-muted ms-2 text-decoration-line-through">$<?=number_format($stats['total'], 2)?></small>
-                                    <span class="badge bg-info text-dark ms-1">Cupón aplicado</span>
-                                <?php endif; ?>
-                            </div>
-                            <a href="<?=base_url?>carrito/index" class="text-decoration-none small">Volver al carrito</a>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center border-top pt-2">
-                            <span>Costo de envío</span>
-                            <strong id="envio-preview">$<?=number_format($envio_inicial, 2)?></strong>
-                        </div>
-                        <div class="d-flex justify-content-between align-items-center mt-2">
-                            <span class="fs-5 fw-bold">Total a pagar</span>
-                            <strong id="total-preview" class="fs-4 text-success">$<?=number_format($stats['total_con_descuento'] + $envio_inicial, 2)?></strong>
-                        </div>
-                    </div>
-
                     <form action="<?=base_url?>pedido/add" method="POST">
                         
                         <h5 class="mb-3 border-bottom pb-2">Dirección de Entrega</h5>
@@ -79,6 +57,28 @@
                             <input type="text" name="direccion" class="form-control" placeholder="Av. Larco 123, Dpto 401" required>
                         </div>
 
+                        <?php $envio_inicial = isset($config_envio->envio_base) ? (float)$config_envio->envio_base : 0; ?>
+                        <div class="alert alert-secondary mb-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    Subtotal: <strong class="text-dark">$<?=number_format($stats['total_con_descuento'], 2)?></strong>
+                                    <?php if($stats['descuento'] > 0): ?>
+                                        <small class="text-muted ms-2 text-decoration-line-through">$<?=number_format($stats['total'], 2)?></small>
+                                        <span class="badge bg-info text-dark ms-1">Cupón aplicado</span>
+                                    <?php endif; ?>
+                                </div>
+                                <a href="<?=base_url?>carrito/index" class="text-decoration-none small">Volver al carrito</a>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center border-top pt-2">
+                                <span>Costo de envío</span>
+                                <strong id="envio-preview">$<?=number_format($envio_inicial, 2)?></strong>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <span class="fs-5 fw-bold">Total a pagar</span>
+                                <strong id="total-preview" class="fs-4 text-success">$<?=number_format($stats['total_con_descuento'] + $envio_inicial, 2)?></strong>
+                            </div>
+                        </div>
+
                         <h5 class="mb-3 border-bottom pb-2">Método de Pago</h5>
                         
                         <div class="payment-options mb-4">
@@ -87,14 +87,6 @@
                                 <label class="form-check-label w-100 fw-bold" for="pago_tarjeta">
                                     <i class="bi bi-credit-card-2-front-fill text-primary"></i> Tarjeta de Crédito / Débito
                                     <small class="d-block text-muted fw-normal">Visa, Mastercard, Amex</small>
-                                </label>
-                            </div>
-
-                            <div class="form-check p-3 border rounded mb-2 bg-light">
-                                <input class="form-check-input" type="radio" name="metodo_pago" id="pago_paypal" value="PayPal">
-                                <label class="form-check-label w-100 fw-bold" for="pago_paypal">
-                                    <i class="bi bi-paypal text-primary"></i> PayPal
-                                    <small class="d-block text-muted fw-normal">Paga seguro con tu cuenta PayPal</small>
                                 </label>
                             </div>
 
@@ -147,7 +139,6 @@
 
     const stripeBox = document.getElementById('stripe-box');
     const tarjetaRadio = document.getElementById('pago_tarjeta');
-    const payPalRadio = document.getElementById('pago_paypal');
     const transferenciaRadio = document.getElementById('pago_transferencia');
     const payButton = document.getElementById('pay-button');
     const cardErrors = document.getElementById('card-errors');
@@ -189,7 +180,6 @@
     }
 
     if (tarjetaRadio) tarjetaRadio.addEventListener('change', toggleStripeBox);
-    if (payPalRadio) payPalRadio.addEventListener('change', toggleStripeBox);
     if (transferenciaRadio) transferenciaRadio.addEventListener('change', toggleStripeBox);
     toggleStripeBox();
 

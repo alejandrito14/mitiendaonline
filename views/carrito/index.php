@@ -27,62 +27,53 @@
 
 <?php if(isset($_SESSION['carrito']) && count($_SESSION['carrito']) >= 1): ?>
 
-    <table class="table table-bordered table-hover align-middle">
-        <thead class="table-dark text-center">
-            <tr>
-                <th>Imagen</th>
-                <th>Producto</th>
-                <th>Talla</th> <th>Precio</th>
-                <th>Unidades</th>
-                <th>Eliminar</th>
-            </tr>
-        </thead>
-        <tbody>
-            <?php 
-                foreach($carrito as $indice => $elemento): 
+    <div class="cart-items">
+        <?php foreach($carrito as $indice => $elemento): ?>
+            <?php
                 $producto = $elemento['producto'];
+                $productoStock = new Producto();
+                $productoStock->setId($producto->id);
+                $stockActual = $productoStock->getOne();
             ?>
-            <tr>
-                <td class="text-center">
+            <article class="cart-item-card">
+                <div class="cart-item-image">
                     <?php if($producto->imagen != null): ?>
-                        <img src="<?=base_url?>assets/img/<?=$producto->imagen?>" class="img-thumbnail" width="60">
+                        <img src="<?=base_url?>assets/img/<?=$producto->imagen?>" alt="<?=htmlspecialchars($producto->nombre, ENT_QUOTES, 'UTF-8')?>">
                     <?php else: ?>
-                        <img src="https://via.placeholder.com/60" class="img-thumbnail">
+                        <img src="https://via.placeholder.com/120" alt="Producto sin imagen">
                     <?php endif; ?>
-                </td>
-                <td>
-                    <a href="<?=base_url?>producto/ver?id=<?=$producto->id?>" class="text-decoration-none text-dark fw-bold">
-                        <?=$producto->nombre?>
-                    </a>
-                    <?php
-                        $productoStock = new Producto();
-                        $productoStock->setId($producto->id);
-                        $stockActual = $productoStock->getOne();
-                    ?>
-                    <div class="text-muted small">Stock: <?=isset($stockActual->stock) ? $stockActual->stock : '?' ?></div>
-                </td>
-                
-                <td class="text-center fw-bold text-uppercase">
-                    <?=$elemento['talla']?>
-                </td>
-                
-                <td class="text-center"><?=Utils::formatPrice($elemento['precio'])?></td>
-                <td class="text-center">
-                    <div class="btn-group" role="group">
-                        <a href="<?=base_url?>carrito/down?index=<?=$indice?>" class="btn btn-sm btn-outline-secondary">-</a>
-                        <button type="button" class="btn btn-sm btn-light" disabled><?=$elemento['unidades']?></button>
-                        <a href="<?=base_url?>carrito/up?index=<?=$indice?>" class="btn btn-sm btn-outline-secondary">+</a>
-                    </div>
-                </td>
-                <td class="text-center">
-                    <a href="<?=base_url?>carrito/delete?index=<?=$indice?>" class="btn btn-danger btn-sm"><i class="bi bi-trash"></i></a>
-                </td>
-            </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
+                </div>
 
-    <div class="row mt-4">
+                <div class="cart-item-content">
+                    <div class="cart-item-heading">
+                        <div>
+                            <a href="<?=base_url?>producto/ver?id=<?=$producto->id?>" class="cart-item-title">
+                                <?=$producto->nombre?>
+                            </a>
+                            <div class="cart-item-meta">
+                                Stock: <?=isset($stockActual->stock) ? $stockActual->stock : '?'?> · Talla: <?=htmlspecialchars($elemento['talla'], ENT_QUOTES, 'UTF-8')?>
+                            </div>
+                        </div>
+                        <strong class="cart-item-price"><?=Utils::formatPrice($elemento['precio'])?></strong>
+                    </div>
+
+                    <div class="cart-item-footer">
+                        <div class="cart-item-controls" aria-label="Controles de producto">
+                            <a href="<?=base_url?>carrito/delete?index=<?=$indice?>" class="cart-item-delete" title="Eliminar producto" aria-label="Eliminar producto">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                            <a href="<?=base_url?>carrito/down?index=<?=$indice?>" class="cart-quantity-button" title="Disminuir cantidad" aria-label="Disminuir cantidad">−</a>
+                            <span class="cart-quantity-value"><?=$elemento['unidades']?></span>
+                            <a href="<?=base_url?>carrito/up?index=<?=$indice?>" class="cart-quantity-button" title="Aumentar cantidad" aria-label="Aumentar cantidad">+</a>
+                        </div>
+                        <span class="cart-item-unit-label">Unidad<?=((int)$elemento['unidades'] === 1) ? '' : 'es'?></span>
+                    </div>
+                </div>
+            </article>
+        <?php endforeach; ?>
+    </div>
+
+    <div class="row g-4 mt-4 cart-summary-row">
         <div class="col-md-6">
             <a href="<?=base_url?>carrito/delete_all" class="btn btn-outline-danger mb-4" onclick="return confirm('¿Estás seguro?');">
                 <i class="bi bi-x-lg"></i> Vaciar Carrito

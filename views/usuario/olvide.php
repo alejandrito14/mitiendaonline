@@ -4,15 +4,7 @@
     <div class="col-md-6">
         
         <?php if(isset($_SESSION['reset_status']) && $_SESSION['reset_status'] == 'sent'): ?>
-            <div class="alert alert-success">
-                <strong>¡Enlace generado!</strong> 
-                <br>
-                En un entorno real, recibirías un correo. Para probar, haz clic aquí:<br>
-                <a href="<?=$_SESSION['reset_link_simulation']?>" class="fw-bold text-success text-decoration-underline">REESTABLECER MI CONTRASEÑA</a>
-            </div>
-            <?php Utils::deleteSession('reset_link_simulation'); ?>
-        <?php elseif(isset($_SESSION['reset_status']) && $_SESSION['reset_status'] == 'failed'): ?>
-            <div class="alert alert-danger">No se encontró una cuenta con ese email.</div>
+            <div class="alert alert-success">Si existe una cuenta asociada a ese correo, recibirás un enlace para restablecer la contraseña. Revisa también tu carpeta de spam.</div>
         <?php endif; ?>
         <?php Utils::deleteSession('reset_status'); ?>
 
@@ -20,6 +12,7 @@
             <p class="text-muted">Introduce tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.</p>
             
             <form action="<?=base_url?>usuario/send_reset" method="POST">
+                <input type="hidden" name="csrf_token" value="<?=htmlspecialchars($_SESSION['reset_csrf'] ?? '', ENT_QUOTES, 'UTF-8')?>">
                 <div class="mb-3">
                     <label class="form-label">Email</label>
                     <input type="email" name="email" class="form-control" required>

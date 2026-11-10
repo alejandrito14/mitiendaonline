@@ -43,6 +43,15 @@ class Usuario {
         return $result->num_rows > 0;
     }
 
+    public function findByEmail($email = null){
+        $email = $email ?? $this->email;
+        $stmt = $this->db->prepare('SELECT * FROM usuarios WHERE email = ? LIMIT 1');
+        $stmt->bind_param('s', $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        return $result->num_rows === 1 ? $result->fetch_object() : false;
+    }
+
     public function save(){
         $sql = "INSERT INTO usuarios (nombre, apellidos, email, telefono, password, rol) "
              . "VALUES ('{$this->nombre}', '{$this->apellidos}', '{$this->email}', '{$this->telefono}', '{$this->password}', 'user');";
@@ -84,23 +93,50 @@ class Usuario {
     }
 
     // Recuperación de contraseña
-    public function saveToken(){
-        $sql = "UPDATE usuarios SET token_reset='{$this->token_reset}', fecha_token=DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE email='{$this->email}'";
-        $save = $this->db->query($sql);
-        return $save ? true : false;
+    public function saveToken($plainToken, $ttlMinutes = 30, $email = null){
+        // El token tiene alta entropía; SHA-256 permite buscarlo sin guardar el valor usable.
+        $tokenHash = hash('sha256', $plainToken);
+        $expiresAt = date('Y-m-d H:i:s', time() + ((int)$ttlMinutes * 60));
+        $email = $email ?? $this->email;
+
+        $stmt = $this->db->prepare('UPDATE usuarios SET token_reset = ?, fecha_token = ? WHERE email = ?');
+        $stmt->bind_param('sss', $tokenHash, $expiresAt, $email);
+        return $stmt->execute();
     }
 
-    public function getByToken(){
-        $sql = "SELECT * FROM usuarios WHERE token_reset='{$this->token_reset}' AND fecha_token > NOW()";
-        $result = $this->db->query($sql);
-        if($result && $result->num_rows == 1){ return $result->fetch_object(); }
-        return false;
+    public function getByToken($plainToken = null){
+        $plainToken = $plainToken ?: $this->token_reset;
+        if (!is_string($plainToken) || !preg_match('/^[a-f0-9]{64}$/', $plainToken)) {
+            return false;
+        }
+
+        $tokenHash = hash('sha256', $plainToken);
+        $stmt = $this->db->prepare('SELECT * FROM usuarios WHERE token_reset = ? AND fecha_token > NOW() LIMIT 1');
+        $stmt->bind_param('s', $tokenHash);
+        $stmt->execute();
+        $result = $stmt->get_result();
+
+        return $result->num_rows === 1 ? $result->fetch_object() : false;
     }
 
-    public function updatePasswordByToken(){
-        $sql = "UPDATE usuarios SET password='{$this->password}', token_reset=NULL, fecha_token=NULL WHERE token_reset='{$this->token_reset}'";
-        $save = $this->db->query($sql);
-        return $save ? true : false;
+    public function updatePasswordByToken($plainToken, $newPasswordHash){
+        $usuario = $this->getByToken($plainToken);
+        if (!$usuario) {
+            return false;
+        }
+
+        // La condición con el hash y la fecha evita reutilizar el token.
+        $stmt = $this->db->prepare('UPDATE usuarios SET password = ?, token_reset = NULL, fecha_token = NULL WHERE id = ? AND token_reset = ? AND fecha_token > NOW()');
+        $stmt->bind_param('sis', $newPasswordHash, $usuario->id, $usuario->token_reset);
+        $stmt->execute();
+        return $stmt->affected_rows === 1;
+    }
+
+    public function clearResetToken($email = null){
+        $email = $email ?? $this->email;
+        $stmt = $this->db->prepare('UPDATE usuarios SET token_reset = NULL, fecha_token = NULL WHERE email = ?');
+        $stmt->bind_param('s', $email);
+        return $stmt->execute();
     }
 
     // --- NUEVOS MÉTODOS PARA GESTIÓN DE USUARIOS ---

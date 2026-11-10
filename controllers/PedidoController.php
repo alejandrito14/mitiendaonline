@@ -362,6 +362,17 @@ class PedidoController {
         }
     }
 
+    public function mis_facturas(){
+        if(isset($_SESSION['identity'])){
+            $pedido = new Pedido();
+            $pedido->setUsuario_id($_SESSION['identity']->id);
+            $pedidos = $pedido->getAllByUser();
+            require_once 'views/pedido/mis_facturas.php';
+        }else{
+            header("Location:".base_url."usuario/login");
+        }
+    }
+
     public function detalle(){
         if(isset($_SESSION['identity'])){
             if(isset($_GET['id'])){
@@ -392,29 +403,33 @@ class PedidoController {
 
     // --- FACTURA CON DATOS DE CONFIGURACIÓN ---
     public function factura(){
-        Utils::isAdmin();
-        if(isset($_SESSION['identity'])){
-            if(isset($_GET['id'])){
-                $id = $_GET['id'];
-                
-                // 1. Datos del Pedido
-                $pedido = new Pedido();
-                $pedido->setId($id);
-                $pedido = $pedido->getOne();
-                
-                // 2. Productos del Pedido
-                $pedido_productos = new Pedido();
-                $productos = $pedido_productos->getProductosByPedido($id);
-                
-                // 3. Datos de la Empresa (Configuración)
-                $confModel = new Configuracion();
-                $empresa = $confModel->getAll(); // Objeto con nombre_empresa, ruc, logo...
-
-                require_once 'views/pedido/factura.php';
-            }
-        }else{
-            header("Location:".base_url);
+        if(!isset($_SESSION['identity'])){
+            header("Location:".base_url."usuario/login");
+            return;
         }
+
+        if(!isset($_GET['id'])){
+            header("Location:".base_url."pedido/mis_facturas");
+            return;
+        }
+
+        $id = (int)$_GET['id'];
+        $pedido = new Pedido();
+        $pedido->setId($id);
+        $pedido = $pedido->getOne();
+
+        if(!$pedido || (!isset($_SESSION['admin']) && (int)$pedido->usuario_id !== (int)$_SESSION['identity']->id)){
+            header("Location:".base_url."pedido/mis_facturas");
+            return;
+        }
+
+        $pedido_productos = new Pedido();
+        $productos = $pedido_productos->getProductosByPedido($id);
+
+        $confModel = new Configuracion();
+        $empresa = $confModel->getAll();
+
+        require_once 'views/pedido/factura.php';
     }
     // ------------------------------------------
 

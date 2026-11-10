@@ -22,20 +22,31 @@ if(isset($categoria)): ?>
                         
                         <div class="card-body d-flex flex-column">
                             <h5 class="card-title"><?=$pro->nombre?></h5>
-                            <p class="card-text text-muted"><?=number_format($pro->precio, 2)?> USD</p>
+                            <p class="card-text text-muted"><?=Utils::formatPrice($pro->precio)?></p>
                             
                             <?php if($pro->stock > 0): ?>
                                 <p class="text-success" style="font-size: 0.9rem;">
                                     <i class="bi bi-box-seam"></i> Stock: <?=$pro->stock?>
                                 </p>
-                                <a href="<?=base_url?>carrito/add?id=<?=$pro->id?>" class="btn btn-primary mt-auto w-100">
-                                    <i class="bi bi-cart-plus"></i> Comprar
-                                </a>
-                            <?php else: ?>
-                                <button class="btn btn-danger mt-auto w-100" disabled>
-                                    <i class="bi bi-x-circle"></i> AGOTADO
-                                </button>
                             <?php endif; ?>
+
+                            <div class="d-flex gap-2 mt-auto">
+                                <?php if($pro->stock > 0): ?>
+                                    <a href="<?=base_url?>carrito/add?id=<?=$pro->id?>" class="btn btn-primary flex-grow-1">
+                                        <i class="bi bi-cart-plus"></i> Comprar
+                                    </a>
+                                <?php else: ?>
+                                    <button class="btn btn-danger flex-grow-1" disabled>
+                                        <i class="bi bi-x-circle"></i> AGOTADO
+                                    </button>
+                                <?php endif; ?>
+
+                                <?php if($whatsapp_activo): ?>
+                                    <a href="https://wa.me/<?=$whatsapp_numero_completo?>?text=<?=rawurlencode('Hola, me interesa el producto: ' . $pro->nombre)?>" target="_blank" rel="noopener noreferrer" class="btn btn-success product-action-whatsapp" title="WhatsApp" aria-label="WhatsApp">
+                                        <i class="bi bi-whatsapp"></i>
+                                    </a>
+                                <?php endif; ?>
+                            </div>
                         </div>
                     </div>
                 </div>
