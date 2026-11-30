@@ -14,7 +14,7 @@
                 <div class="mb-3">
                     <label class="form-label">Porcentaje de Descuento (%)</label>
                     <div class="input-group">
-                        <input type="number" name="porcentaje" class="form-control" placeholder="Ej: 10" min="1" max="100" required>
+                        <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="porcentaje" class="form-control" placeholder="Ej: 10" data-min="1" data-max="100" required>
                         <span class="input-group-text">%</span>
                     </div>
                 </div>

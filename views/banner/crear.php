@@ -10,7 +10,7 @@
             </div>
             <div class="col-md-6">
                 <label class="form-label">Orden</label>
-                <input type="number" name="orden" class="form-control" value="<?= $edit ? (int)$b->orden : 0 ?>">
+                <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="orden" class="form-control" value="<?= $edit ? (int)$b->orden : 0 ?>">
             </div>
             <div class="col-12">
                 <label class="form-label">Subtítulo</label>
@@ -22,7 +22,8 @@
             </div>
             <div class="col-md-4">
                 <label class="form-label">Imagen</label>
-                <input type="file" name="imagen" class="form-control" accept="image/*" <?= $edit ? '' : 'required' ?>>
+                <input type="file" data-preview-images name="imagen" class="form-control" accept="image/jpeg,image/png,image/gif" <?= $edit ? '' : 'required' ?>>
+                <div class="mt-2" data-image-preview aria-live="polite"></div>
             </div>
             <div class="col-12">
                 <div class="form-check">

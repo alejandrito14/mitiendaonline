@@ -16,8 +16,11 @@ define('RESET_TOKEN_TTL_MINUTES', max(10, (int)(getenv('RESET_TOKEN_TTL_MINUTES'
 define("controller_default", "ProductoController");
 define("action_default", "index");
 
-// Stripe: cargar desde variables de entorno o dejarlas vacías en el repo.
-define('STRIPE_SECRET_KEY', getenv('STRIPE_SECRET_KEY') ?: '');
-define('STRIPE_PUBLISHABLE_KEY', getenv('STRIPE_PUBLISHABLE_KEY') ?: '');
+// Las llaves guardadas en administración tienen prioridad sobre el entorno.
+require_once __DIR__ . '/../helpers/stripe_settings.php';
+$stripeSettings = StripeSettings::load();
+define('STRIPE_SECRET_KEY', $stripeSettings['secret_key']);
+define('STRIPE_PUBLISHABLE_KEY', $stripeSettings['publishable_key']);
+unset($stripeSettings);
 // Moneda para Stripe (código ISO en minúsculas, ej: 'usd', 'eur', 'pen')
 define('STRIPE_CURRENCY', 'mxn');

@@ -2,7 +2,7 @@
 
 <?php if(isset($_SESSION['carrito_error'])): ?>
     <div class="alert alert-warning text-center alert-dismissible fade show">
-        <i class="bi bi-exclamation-triangle-fill"></i> <?=$_SESSION['carrito_error']?>
+        <i class="bi bi-exclamation-triangle-fill"></i> <?=htmlspecialchars($_SESSION['carrito_error'], ENT_QUOTES, 'UTF-8')?>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
     <?php Utils::deleteSession('carrito_error'); ?>
@@ -54,7 +54,11 @@
                                 Stock: <?=isset($stockActual->stock) ? $stockActual->stock : '?'?> · Talla: <?=htmlspecialchars($elemento['talla'], ENT_QUOTES, 'UTF-8')?>
                             </div>
                         </div>
-                        <strong class="cart-item-price"><?=Utils::formatPrice($elemento['precio'])?></strong>
+                        <div class="text-end">
+                            <strong class="cart-item-price"><?=Utils::formatPrice($elemento['precio'])?> / pieza</strong>
+                            <?php if(!empty($elemento['mayoreo'])): ?><div><span class="badge bg-success">Mayoreo</span></div><?php endif; ?>
+                            <small>Subtotal: <?=Utils::formatPrice($elemento['precio'] * $elemento['unidades'])?></small>
+                        </div>
                     </div>
 
                     <div class="cart-item-footer">
@@ -82,6 +86,7 @@
             <div class="card shadow-sm border-info">
                 <div class="card-body">
                     <h6 class="card-title text-info"><i class="bi bi-ticket-perforated-fill"></i> ¿Tienes un cupón?</h6>
+                    <p class="small text-muted">El cupón solo se aplica a productos sin precio de mayoreo.</p>
                     <?php if(!isset($_SESSION['cupon'])): ?>
                         <form action="<?=base_url?>carrito/aplicarCupon" method="POST" class="input-group">
                             <input type="text" name="codigo" class="form-control" placeholder="Ingresa tu código" required>

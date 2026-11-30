@@ -17,7 +17,7 @@
                 <label class="form-label small text-muted">Buscar por ID:</label>
                 <div class="input-group">
                     <span class="input-group-text">#</span>
-                    <input type="number" name="busquedaId" class="form-control" placeholder="Ej: 5" value="<?=isset($_POST['busquedaId']) ? $_POST['busquedaId'] : ''?>">
+                    <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="busquedaId" class="form-control" placeholder="Ej: 5" value="<?=isset($_POST['busquedaId']) ? $_POST['busquedaId'] : ''?>">
                     <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
                 </div>
             </div>
@@ -29,6 +29,7 @@
                     <option value="preparation" <?= (isset($_POST['filtroEstado']) && $_POST['filtroEstado'] == 'preparation') ? 'selected' : '' ?>>En Preparación</option>
                     <option value="ready" <?= (isset($_POST['filtroEstado']) && $_POST['filtroEstado'] == 'ready') ? 'selected' : '' ?>>Listos para enviar</option>
                     <option value="sended" <?= (isset($_POST['filtroEstado']) && $_POST['filtroEstado'] == 'sended') ? 'selected' : '' ?>>Enviados</option>
+                    <option value="delivered" <?= (isset($_POST['filtroEstado']) && $_POST['filtroEstado'] == 'delivered') ? 'selected' : '' ?>>Entregados</option>
                     <option value="cancelled" <?= (isset($_POST['filtroEstado']) && $_POST['filtroEstado'] == 'cancelled') ? 'selected' : '' ?>>Cancelados</option>
                 </select>
             </div>
@@ -69,7 +70,13 @@
                             
                             <td><?=$ped->fecha?></td>
                             <td>
-                                <?php if($ped->estado == 'confirm'): ?>
+                                <?php if($ped->estado == 'pending_payment'): ?>
+                                    <span class="badge bg-warning text-dark">Pendiente de pago</span>
+                                <?php elseif($ped->estado == 'payment_failed'): ?>
+                                    <span class="badge bg-danger">Pago no completado</span>
+                                <?php elseif($ped->estado == 'payment_review'): ?>
+                                    <span class="badge bg-warning text-dark">Pago en revisión</span>
+                                <?php elseif($ped->estado == 'confirm'): ?>
                                     <span class="badge bg-warning text-dark">Pendiente</span>
                                 <?php elseif($ped->estado == 'preparation'): ?>
                                     <span class="badge bg-info text-dark">En preparación</span>
@@ -77,6 +84,8 @@
                                     <span class="badge bg-primary">Preparado</span>
                                 <?php elseif($ped->estado == 'sended'): ?>
                                     <span class="badge bg-success">Enviado</span>
+                                <?php elseif($ped->estado == 'delivered'): ?>
+                                    <span class="badge bg-success">Entregado</span>
                                 <?php elseif($ped->estado == 'cancelled'): ?>
                                     <span class="badge bg-danger">Cancelado</span>
                                 <?php else: ?>

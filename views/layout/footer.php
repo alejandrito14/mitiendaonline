@@ -103,6 +103,8 @@
 
     <div id="favorite-feedback" class="alert d-none position-fixed bottom-0 end-0 m-3 shadow" role="status" aria-live="polite" style="z-index: 1100; min-width: 260px;"></div>
 
+    <script src="<?=base_url?>assets/js/numeric-inputs.js"></script>
+    <script src="<?=base_url?>assets/js/image-preview.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
     const favoriteFeedback = document.getElementById('favorite-feedback');

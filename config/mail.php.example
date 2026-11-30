@@ -1,11 +1,11 @@
 <?php
 
 return [
-    'host' => 'smtp.ionos.mx',
+    'host' => 'smtp.example.com',
     'port' => 587,
-    'username' => 'alejandrodev@speeddev.mx',
-    'password' => 'Superman1402.',
+    'username' => 'usuario@example.com',
+    'password' => 'CAMBIAR_POR_CONTRASENA',
     'encryption' => 'tls',
-    'from_email' => 'alejandrodev@speeddev.mx',
-    'from_name' => 'Mi  ',
+    'from_email' => 'tienda@example.com',
+    'from_name' => 'Mi tienda',
 ];

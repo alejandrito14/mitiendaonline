@@ -9,7 +9,7 @@ class CategoriaController {
     public function index(){
         Utils::isAdmin();
         $categoria = new Categoria();
-        $categorias = $categoria->getAll();
+        $categorias = $categoria->getAllWithProductCount();
          
         require_once 'views/categoria/index.php';
     }
@@ -52,14 +52,80 @@ class CategoriaController {
     // GESTIÓN: Guardar categoría en BD (Solo Admin)
     public function save(){
         Utils::isAdmin();
-        
-        if(isset($_POST) && isset($_POST['nombre'])){
-            // Guardar la categoría
-            $categoria = new Categoria();
-            $categoria->setNombre($_POST['nombre']);
-            $save = $categoria->save();
+
+        if($_SERVER['REQUEST_METHOD'] === 'POST'){
+            $nombre = trim($_POST['nombre'] ?? '');
+            if($nombre === ''){
+                $_SESSION['categoria_error'] = 'Escribe un nombre para la categoría.';
+            } else {
+                $categoria = new Categoria();
+                $categoria->setNombre($nombre);
+                if($categoria->save()){
+                    $_SESSION['categoria_success'] = 'Categoría creada correctamente.';
+                } else {
+                    $_SESSION['categoria_error'] = 'No se pudo crear la categoría.';
+                }
+            }
         }
-        
+
+        header("Location:".base_url."categoria/index");
+    }
+
+    public function editar(){
+        Utils::isAdmin();
+
+        if($_SERVER['REQUEST_METHOD'] === 'POST'){
+            $id = (int)($_POST['id'] ?? 0);
+            $nombre = trim($_POST['nombre'] ?? '');
+            $categoria = new Categoria();
+
+            if($id <= 0 || $nombre === ''){
+                $_SESSION['categoria_error'] = 'El ID y el nombre de la categoría son obligatorios.';
+            } else {
+                $categoria->setId($id);
+                if(!$categoria->getOne()){
+                    $_SESSION['categoria_error'] = 'La categoría no existe.';
+                } else {
+                    $categoria->setNombre($nombre);
+                    if($categoria->edit()){
+                        $_SESSION['categoria_success'] = 'Categoría actualizada correctamente.';
+                    } else {
+                        $_SESSION['categoria_error'] = 'No se pudo actualizar la categoría.';
+                    }
+                }
+            }
+        }
+
+        header("Location:".base_url."categoria/index");
+    }
+
+    public function eliminar(){
+        Utils::isAdmin();
+
+        if($_SERVER['REQUEST_METHOD'] === 'POST'){
+            $id = (int)($_POST['id'] ?? 0);
+            $categoria = new Categoria();
+
+            if($id <= 0){
+                $_SESSION['categoria_error'] = 'La categoría indicada no es válida.';
+            } else {
+                $categoria->setId($id);
+                $existente = $categoria->getOne();
+                if(!$existente){
+                    $_SESSION['categoria_error'] = 'La categoría no existe.';
+                } else {
+                    $productosAsignados = $categoria->getProductCount();
+                    if($productosAsignados > 0){
+                        $_SESSION['categoria_error'] = "No se puede eliminar '{$existente->nombre}' porque tiene {$productosAsignados} producto(s) asignado(s).";
+                    } elseif($categoria->delete()){
+                        $_SESSION['categoria_success'] = 'Categoría eliminada correctamente.';
+                    } else {
+                        $_SESSION['categoria_error'] = 'No se pudo eliminar la categoría.';
+                    }
+                }
+            }
+        }
+
         header("Location:".base_url."categoria/index");
     }
 }

@@ -26,6 +26,15 @@
     $whatsapp_numero = $config_old['whatsapp_numero'] ?? ($config->whatsapp_numero ?? '');
 ?>
 
+<nav id="config-tabs" class="nav nav-tabs config-tabs" role="tablist" aria-label="Secciones de configuración">
+    <a class="nav-link active" id="tab-empresa-link" data-bs-toggle="tab" href="#empresa" role="tab" aria-controls="empresa" aria-selected="true"><i class="bi bi-shop me-1"></i> Empresa</a>
+    <a class="nav-link" id="tab-apariencia-link" data-bs-toggle="tab" href="#apariencia" role="tab" aria-controls="apariencia" aria-selected="false"><i class="bi bi-palette me-1"></i> Apariencia</a>
+    <a class="nav-link" id="tab-correo-link" data-bs-toggle="tab" href="#correo" role="tab" aria-controls="correo" aria-selected="false"><i class="bi bi-envelope me-1"></i> Correo</a>
+    <a class="nav-link" id="tab-pagos-link" data-bs-toggle="tab" href="#pagos" role="tab" aria-controls="pagos" aria-selected="false"><i class="bi bi-credit-card me-1"></i> Pagos</a>
+    <a class="nav-link" id="tab-envio-link" data-bs-toggle="tab" href="#envio" role="tab" aria-controls="envio" aria-selected="false"><i class="bi bi-truck me-1"></i> Envíos</a>
+</nav>
+<div class="tab-content config-tab-content" id="config-tab-content">
+    <div class="tab-pane fade show active" id="empresa" role="tabpanel" aria-labelledby="tab-empresa-link" tabindex="0">
 <div class="row">
     <div class="col-md-8">
         <div class="card shadow">
@@ -47,7 +56,8 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Logo de la Empresa</label>
-                            <input type="file" name="logo" class="form-control">
+                            <input type="file" accept="image/jpeg,image/png,image/gif" data-preview-images name="logo" class="form-control">
+                            <div class="mt-2" data-image-preview aria-live="polite"></div>
                             <?php if(!empty($config->logo)): ?>
                                 <div class="mt-2">
                                     <img src="<?=base_url?>assets/img/logo/<?=$config->logo?>" height="50" class="border rounded p-1">
@@ -121,19 +131,119 @@
                 </form>
             </div>
         </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-light border-info">
+            <div class="card-body">
+                <h5 class="card-title text-info"><i class="bi bi-info-circle"></i> Información</h5>
+                <p class="card-text small">
+                    Estos datos aparecerán automáticamente en:
+                </p>
+                <ul class="small text-muted">
+                    <li>Encabezado de las Facturas PDF.</li>
+                    <li>Pie de página del sitio web.</li>
+                    <li>Correos electrónicos enviados (futuro).</li>
+                </ul>
+                <hr>
+                <p class="small">El logo debe ser formato PNG o JPG, preferiblemente de fondo transparente.</p>
+            </div>
+        </div>
+    </div>
+</div>
 
+
+    </div>
+    <div class="tab-pane fade" id="apariencia" role="tabpanel" aria-labelledby="tab-apariencia-link" tabindex="0">
+        <?php require 'views/configuracion/tema.php'; ?>
+    </div>
+    <div class="tab-pane fade" id="correo" role="tabpanel" aria-labelledby="tab-correo-link" tabindex="0">
+        <div class="row"><div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-dark text-white">Correo SMTP y avisos de pedidos</div>
+                <div class="card-body p-4">
+                    <p class="text-muted">La tienda enviará avisos al administrador cuando se registre una transferencia o Stripe confirme un pago. Esta configuración también se usa para recuperar contraseñas.</p>
+                    <form action="<?=base_url?>configuracion/saveSmtp" method="POST" autocomplete="off">
+                        <input type="hidden" name="smtp_csrf" value="<?=htmlspecialchars($_SESSION['smtp_csrf'], ENT_QUOTES, 'UTF-8')?>">
+                        <div class="row g-3">
+                            <div class="col-md-8"><label class="form-label" for="smtp-host">Servidor SMTP</label><input class="form-control" id="smtp-host" name="smtp_host" type="text" value="<?=htmlspecialchars((string)$smtp_display['host'], ENT_QUOTES, 'UTF-8')?>" placeholder="smtp.ejemplo.com" required></div>
+                            <div class="col-md-4"><label class="form-label" for="smtp-port">Puerto</label><input class="form-control" id="smtp-port" name="smtp_port" type="text" inputmode="numeric" data-numeric="integer" data-min="1" data-max="65535" pattern="[0-9]+" value="<?=htmlspecialchars((string)$smtp_display['port'], ENT_QUOTES, 'UTF-8')?>" required></div>
+                            <div class="col-md-8"><label class="form-label" for="smtp-user">Usuario SMTP</label><input class="form-control" id="smtp-user" name="smtp_username" type="text" value="<?=htmlspecialchars((string)$smtp_display['username'], ENT_QUOTES, 'UTF-8')?>" autocomplete="off"></div>
+                            <div class="col-md-4"><label class="form-label" for="smtp-encryption">Cifrado</label><select class="form-select" id="smtp-encryption" name="smtp_encryption"><option value="tls" <?=strtolower((string)$smtp_display['encryption']) === 'tls' ? 'selected' : ''?>>TLS / STARTTLS</option><option value="ssl" <?=in_array(strtolower((string)$smtp_display['encryption']), ['ssl', 'smtps'], true) ? 'selected' : ''?>>SSL / SMTPS</option></select></div>
+                            <div class="col-12"><label class="form-label" for="smtp-password">Contraseña SMTP</label><input class="form-control" id="smtp-password" name="smtp_password" type="password" autocomplete="new-password"><div class="form-text"><?=$smtp_has_password ? 'Hay una contraseña guardada. Déjala vacía para conservarla.' : 'Ingresa la contraseña si tu servidor requiere autenticación.'?></div></div>
+                            <div class="col-md-6"><label class="form-label" for="smtp-from">Correo remitente</label><input class="form-control" id="smtp-from" name="smtp_from" type="email" value="<?=htmlspecialchars((string)$smtp_display['from_email'], ENT_QUOTES, 'UTF-8')?>" required></div>
+                            <div class="col-md-6"><label class="form-label" for="smtp-admin">Correo del administrador</label><input class="form-control" id="smtp-admin" name="smtp_admin" type="email" value="<?=htmlspecialchars((string)$smtp_display['admin_email'], ENT_QUOTES, 'UTF-8')?>" required><div class="form-text">Aquí llegarán los avisos de nuevos pedidos.</div></div>
+                        </div>
+                        <button class="btn btn-primary mt-3" type="submit"><i class="bi bi-save"></i> Guardar correo</button>
+                    </form>
+                    <hr>
+                    <form action="<?=base_url?>configuracion/reintentarAvisosPedido" method="POST">
+                        <input type="hidden" name="smtp_csrf" value="<?=htmlspecialchars($_SESSION['smtp_csrf'], ENT_QUOTES, 'UTF-8')?>">
+                        <button class="btn btn-outline-secondary" type="submit">Reintentar avisos pendientes</button>
+                    </form>
+                </div>
+            </div>
+        </div></div>
+    </div>
+    <div class="tab-pane fade" id="pagos" role="tabpanel" aria-labelledby="tab-pagos-link" tabindex="0">
+        <div class="row"><div class="col-md-8">
+            <div class="card shadow mt-4">
+                <div class="card-header bg-dark text-white">Configuración de Stripe</div>
+                <div class="card-body p-4">
+                    <?php if($stripe_configured): ?>
+                        <p class="text-success"><i class="bi bi-check-circle-fill"></i> Llaves configuradas: modo <?=htmlspecialchars($stripe_mode, ENT_QUOTES, 'UTF-8')?>.</p>
+                    <?php else: ?>
+                        <p class="text-muted">Aún no hay un par de llaves de Stripe válido configurado.</p>
+                    <?php endif; ?>
+                    <form action="<?=base_url?>configuracion/saveStripe" method="POST" autocomplete="off">
+                        <input type="hidden" name="stripe_csrf" value="<?=htmlspecialchars($_SESSION['stripe_csrf'], ENT_QUOTES, 'UTF-8')?>">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" for="stripe-public">Llave publicable</label>
+                            <input type="text" class="form-control" id="stripe-public" name="stripe_publishable_key" placeholder="pk_test_… o pk_live_…" autocomplete="off" spellcheck="false">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold" for="stripe-secret">Llave secreta o restringida</label>
+                            <input type="password" class="form-control" id="stripe-secret" name="stripe_secret_key" placeholder="sk_test_… o sk_live_…" autocomplete="new-password" spellcheck="false">
+                            <div class="form-text">La llave secreta no vuelve a mostrarse. Deja un campo vacío para conservar su valor actual.</div>
+                        </div>
+                        <p class="small text-muted">Las llaves deben pertenecer a la misma cuenta y al mismo entorno. Las llaves de producción permiten realizar cobros reales.</p>
+                        <button class="btn btn-primary" type="submit"><i class="bi bi-save"></i> Guardar llaves</button>
+                    </form>
+                    <hr>
+                    <h5>Confirmación de pagos con webhook</h5>
+                    <p class="small text-muted">La tienda puede crear el webhook en Stripe con las llaves guardadas. La dirección debe ser pública y el webhook debe estar instalado en el servidor.</p>
+                    <form action="<?=base_url?>configuracion/crearStripeWebhook" method="POST" class="mb-4">
+                        <input type="hidden" name="stripe_csrf" value="<?=htmlspecialchars($_SESSION['stripe_csrf'], ENT_QUOTES, 'UTF-8')?>">
+                        <label class="form-label fw-bold" for="stripe-store-url">URL pública de la tienda</label>
+                        <input type="url" class="form-control mb-2" id="stripe-store-url" name="stripe_store_url" value="<?=htmlspecialchars($_SESSION['stripe_store_url'] ?? (strpos(base_url, 'https://') === 0 ? base_url : ''), ENT_QUOTES, 'UTF-8')?>" placeholder="https://tutienda.com/" required>
+                        <div class="form-text mb-3">Se usará esta dirección para crear /stripe/webhook en el entorno <?=htmlspecialchars($stripe_mode, ENT_QUOTES, 'UTF-8')?>.</div>
+                        <button class="btn btn-primary" type="submit" <?=$stripe_configured ? '' : 'disabled'?>>Configurar webhook automáticamente</button>
+                    </form>
+                    <p class="small text-muted">Si ya creaste un webhook en Stripe, también puedes guardar su secreto de firma manualmente. Usa el correspondiente al mismo entorno de las llaves.</p>
+                    <p class="small"><?=$stripe_webhook_configured ? 'Secreto configurado.' : 'Secreto aún no configurado.'?></p>
+                    <form action="<?=base_url?>configuracion/saveStripeWebhook" method="POST" autocomplete="off">
+                        <input type="hidden" name="stripe_csrf" value="<?=htmlspecialchars($_SESSION['stripe_csrf'], ENT_QUOTES, 'UTF-8')?>">
+                        <label class="form-label fw-bold" for="stripe-webhook-secret">Secreto de firma del webhook</label>
+                        <input type="password" class="form-control mb-3" id="stripe-webhook-secret" name="stripe_webhook_secret" placeholder="whsec_…" autocomplete="new-password" required>
+                        <button class="btn btn-outline-primary" type="submit">Guardar secreto de firma</button>
+                    </form>
+                </div>
+            </div>
+        </div></div>
+    </div>
+    <div class="tab-pane fade" id="envio" role="tabpanel" aria-labelledby="tab-envio-link" tabindex="0">
+        <div class="row"><div class="col-12">
         <div class="card shadow mt-4">
-            <div class="card-header bg-primary text-white">Configuración de Envío</div>
+            <div class="card-header bg-dark text-white">Configuración de Envío</div>
             <div class="card-body p-4">
                 <form action="<?=base_url?>configuracion/save" method="POST">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Envío gratis desde</label>
-                            <input type="number" step="0.01" name="envio_gratis_desde" class="form-control" value="<?= isset($config_envio->envio_gratis_desde) ? $config_envio->envio_gratis_desde : '0.00' ?>">
+                            <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="envio_gratis_desde" class="form-control" value="<?= isset($config_envio->envio_gratis_desde) ? $config_envio->envio_gratis_desde : '0.00' ?>">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Envío base</label>
-                            <input type="number" step="0.01" name="envio_base" class="form-control" value="<?= isset($config_envio->envio_base) ? $config_envio->envio_base : '0.00' ?>">
+                            <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="envio_base" class="form-control" value="<?= isset($config_envio->envio_base) ? $config_envio->envio_base : '0.00' ?>">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-bold">Código Postal Origen</label>
@@ -158,125 +268,7 @@
                 </form>
             </div>
         </div>
-    </div>
-    
-    <div class="col-md-4">
-        <div class="card bg-light border-info">
-            <div class="card-body">
-                <h5 class="card-title text-info"><i class="bi bi-info-circle"></i> Información</h5>
-                <p class="card-text small">
-                    Estos datos aparecerán automáticamente en:
-                </p>
-                <ul class="small text-muted">
-                    <li>Encabezado de las Facturas PDF.</li>
-                    <li>Pie de página del sitio web.</li>
-                    <li>Correos electrónicos enviados (futuro).</li>
-                </ul>
-                <hr>
-                <p class="small">El logo debe ser formato PNG o JPG, preferiblemente de fondo transparente.</p>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    (function () {
-        const activo = document.getElementById('whatsapp_activo');
-        const campos = document.getElementById('whatsapp_config_fields');
-        const codigo = document.querySelector('[name="whatsapp_codigo_pais"]');
-        const numero = document.querySelector('[name="whatsapp_numero"]');
-
-        function actualizarWhatsApp() {
-            const habilitado = activo.checked;
-            campos.classList.toggle('d-none', !habilitado);
-            codigo.required = habilitado;
-            numero.required = habilitado;
-            codigo.disabled = !habilitado;
-            numero.disabled = !habilitado;
-        }
-
-        activo.addEventListener('change', actualizarWhatsApp);
-        actualizarWhatsApp();
-    })();
-</script>
-
-<div class="card shadow mt-4">
-    <div class="card-header bg-secondary text-white d-flex justify-content-between align-items-center">
-        <span>Gestión de Categorías</span>
-        <a href="<?=base_url?>categoria/crear" class="btn btn-light btn-sm">
-            <i class="bi bi-plus-circle"></i> Nueva categoría
-        </a>
-    </div>
-    <div class="card-body p-4">
-        <form action="<?=base_url?>configuracion/saveCategoria" method="POST" class="row g-2 mb-4">
-            <div class="col-md-8">
-                <label for="nueva_categoria" class="form-label">Nombre de la categoría</label>
-                <input type="text" id="nueva_categoria" name="nombre" class="form-control" maxlength="100" placeholder="Ej: Pantalones, Accesorios..." required>
-            </div>
-            <div class="col-md-4 d-flex align-items-end">
-                <button type="submit" class="btn btn-success w-100">
-                    <i class="bi bi-save"></i> Crear categoría
-                </button>
-            </div>
-        </form>
-
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Nombre</th>
-                        <th class="text-center">Productos asignados</th>
-                        <th class="text-end">Acciones</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php if(isset($categorias) && $categorias->num_rows > 0): ?>
-                        <?php while($categoria = $categorias->fetch_object()): ?>
-                            <?php
-                                $categoria_id = (int)$categoria->id;
-                                $productos_asignados = (int)$categoria->productos_asignados;
-                                $form_editar_id = 'editar-categoria-' . $categoria_id;
-                            ?>
-                            <tr>
-                                <td>
-                                    <form id="<?=$form_editar_id?>" action="<?=base_url?>configuracion/editarCategoria" method="POST">
-                                        <input type="hidden" name="id" value="<?=$categoria_id?>">
-                                        <label class="visually-hidden" for="nombre-categoria-<?=$categoria_id?>">Nombre de la categoría</label>
-                                        <input type="text" id="nombre-categoria-<?=$categoria_id?>" name="nombre" class="form-control" value="<?=htmlspecialchars($categoria->nombre, ENT_QUOTES, 'UTF-8')?>" maxlength="100" required>
-                                    </form>
-                                </td>
-                                <td class="text-center">
-                                    <span class="badge <?=$productos_asignados > 0 ? 'bg-primary' : 'bg-secondary'?>">
-                                        <?=$productos_asignados?>
-                                    </span>
-                                </td>
-                                <td class="text-end text-nowrap">
-                                    <button type="submit" form="<?=$form_editar_id?>" class="btn btn-sm btn-primary" title="Guardar nombre">
-                                        <i class="bi bi-pencil"></i> Editar
-                                    </button>
-                                    <form action="<?=base_url?>configuracion/eliminarCategoria" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar esta categoría? La eliminación solo será posible si no tiene productos asignados.');">
-                                        <input type="hidden" name="id" value="<?=$categoria_id?>">
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Eliminar categoría">
-                                            <i class="bi bi-trash"></i> Eliminar
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        <?php endwhile; ?>
-                    <?php else: ?>
-                        <tr>
-                            <td colspan="3" class="text-center text-muted">No hay categorías registradas.</td>
-                        </tr>
-                    <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-        <div class="form-text mt-3">
-            Antes de eliminar se verifica que la categoría no tenga productos asignados.
-        </div>
-    </div>
-</div>
-
+        </div></div>
 <div class="card shadow mt-4">
     <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
         <span>Zonas de Envío</span>
@@ -298,7 +290,7 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">Costo</label>
-                <input type="number" step="0.01" name="costo" class="form-control" value="0.00" required>
+                <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="costo" class="form-control" value="0.00" required>
             </div>
             <div class="col-md-1 d-flex align-items-end">
                 <div class="form-check">
@@ -355,3 +347,44 @@
         </div>
     </div>
 </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        const activo = document.getElementById('whatsapp_activo');
+        const campos = document.getElementById('whatsapp_config_fields');
+        const codigo = document.querySelector('[name="whatsapp_codigo_pais"]');
+        const numero = document.querySelector('[name="whatsapp_numero"]');
+
+        function actualizarWhatsApp() {
+            const habilitado = activo.checked;
+            campos.classList.toggle('d-none', !habilitado);
+            codigo.required = habilitado;
+            numero.required = habilitado;
+            codigo.disabled = !habilitado;
+            numero.disabled = !habilitado;
+        }
+
+        activo.addEventListener('change', actualizarWhatsApp);
+        actualizarWhatsApp();
+    })();
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        const triggers = Array.from(document.querySelectorAll('#config-tabs [data-bs-toggle="tab"]'));
+        const triggerForHash = triggers.find((trigger) => trigger.getAttribute('href') === window.location.hash);
+        if (triggerForHash && window.bootstrap && window.bootstrap.Tab) {
+            window.bootstrap.Tab.getOrCreateInstance(triggerForHash).show();
+        }
+
+        triggers.forEach((trigger) => {
+            trigger.addEventListener('shown.bs.tab', function (event) {
+                const target = event.target.getAttribute('href');
+                if (target && window.location.hash !== target) {
+                    window.history.replaceState(null, '', target);
+                }
+            });
+        });
+    });
+</script>

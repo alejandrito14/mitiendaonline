@@ -58,6 +58,7 @@ class ProductoController {
                 $stats_valoracion = $valoracion->getMedia();
 
                 $stocks_tallas = $producto->getStocksTallas();
+                $precios_mayoreo = $producto->getPreciosMayoreo();
                 $galeria = $producto->getImages();
 
                 $configModel = new Configuracion();
@@ -120,6 +121,7 @@ class ProductoController {
             $pro = $producto->getOne();
             $stocks_tallas = $producto->getStocksTallas();
             $galeria_imagenes = $producto->getImages();
+            $precios_mayoreo = $producto->getPreciosMayoreo();
             require_once 'views/producto/crear.php';
         }else{
             header('Location:'.base_url.'producto/gestion');
@@ -136,6 +138,42 @@ class ProductoController {
             $oferta = isset($_POST['oferta']) ? $_POST['oferta'] : 'NO';
             $tipo_variante = isset($_POST['tipo_variante']) ? $_POST['tipo_variante'] : 'unico';
             
+            $niveles = [];
+            $cantidades = $_POST['mayoreo_cantidad'] ?? [];
+            $precios = $_POST['mayoreo_precio'] ?? [];
+            $error_mayoreo = !is_array($cantidades) || !is_array($precios) || count($cantidades) !== count($precios);
+            if(!$error_mayoreo){
+                foreach($cantidades as $i => $cantidad){
+                    $cantidad = trim((string)$cantidad);
+                    $precio_nivel = trim((string)($precios[$i] ?? ''));
+                    if($cantidad === '' && $precio_nivel === '') continue;
+                    if(!preg_match('/^[0-9]+$/', $cantidad) || (int)$cantidad < 2 || (int)$cantidad > 2147483647
+                        || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/', $precio_nivel) || (float)$precio_nivel <= 0
+                        || isset($niveles[(int)$cantidad])){
+                        $error_mayoreo = true;
+                        break;
+                    }
+                    $niveles[(int)$cantidad] = ['cantidad_minima' => (int)$cantidad, 'precio' => $precio_nivel];
+                }
+            }
+            if(!$error_mayoreo){
+                ksort($niveles);
+                $precio_anterior = null;
+                foreach($niveles as $nivel){
+                    if($precio_anterior !== null && (float)$nivel['precio'] > $precio_anterior){
+                        $error_mayoreo = true;
+                        break;
+                    }
+                    $precio_anterior = (float)$nivel['precio'];
+                }
+            }
+            if($error_mayoreo){
+                $_SESSION['mayoreo_error'] = 'Usa cantidades distintas de al menos 2 y precios mayores a cero con hasta dos decimales. El precio no debe subir en niveles de mayor cantidad. Si seleccionaste imágenes, vuelve a seleccionarlas.';
+                $_SESSION['mayoreo_form'] = $_POST;
+                header('Location:'.base_url.(isset($_GET['id']) ? 'producto/editar?id='.(int)$_GET['id'] : 'producto/crear'));
+                return;
+            }
+
             if($nombre && $categoria){
                 $producto = new Producto();
                 $producto->setNombre($nombre);
@@ -167,6 +205,7 @@ class ProductoController {
                 
                 if($save && $producto_id){
                     $producto->setId($producto_id);
+                    $producto->savePreciosMayoreo(array_values($niveles));
                     
                     $tallas_cant = [];
                     $tallas_precio = [];

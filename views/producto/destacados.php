@@ -104,7 +104,7 @@
                 <label class="form-label text-muted small">Precio Mínimo</label>
                 <div class="input-group">
                     <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
-                    <input type="number" name="min_price" class="form-control" placeholder="0" value="<?= isset($_GET['min_price']) ? $_GET['min_price'] : '' ?>">
+                    <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="min_price" class="form-control" placeholder="0" value="<?= isset($_GET['min_price']) ? $_GET['min_price'] : '' ?>">
                 </div>
             </div>
             
@@ -112,7 +112,7 @@
                 <label class="form-label text-muted small">Precio Máximo</label>
                 <div class="input-group">
                     <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
-                    <input type="number" name="max_price" class="form-control" placeholder="Max" value="<?= isset($_GET['max_price']) ? $_GET['max_price'] : '' ?>">
+                    <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="max_price" class="form-control" placeholder="Max" value="<?= isset($_GET['max_price']) ? $_GET['max_price'] : '' ?>">
                 </div>
             </div>
             

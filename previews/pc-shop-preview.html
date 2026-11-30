@@ -1,0 +1,570 @@
+<div id="pc-shop-preview">
+  <style>
+    #pc-shop-preview {
+      --pc-blue: #30368f;
+      --pc-blue-deep: #252b72;
+      --pc-purple: #563474;
+      --pc-purple-deep: #3b2851;
+      --pc-cyan: #0b8fbe;
+      --pc-cyan-soft: #e5f5fb;
+      --pc-page: #f4f7f8;
+      --pc-surface: #ffffff;
+      --pc-ink: #34343a;
+      --pc-muted: #666a73;
+      --pc-line: #dce2e8;
+      --pc-shadow: 0 12px 32px rgb(37 43 114 / 9%);
+      color: var(--pc-ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      width: 100%;
+    }
+
+    #pc-shop-preview *,
+    #pc-shop-preview *::before,
+    #pc-shop-preview *::after {
+      box-sizing: border-box;
+    }
+
+    #pc-shop-preview .pc-store {
+      background: var(--pc-page);
+      width: 100%;
+    }
+
+    #pc-shop-preview .pc-container {
+      margin: 0 auto;
+      max-width: 1180px;
+      padding-left: 24px;
+      padding-right: 24px;
+      width: 100%;
+    }
+
+    #pc-shop-preview .pc-header {
+      background: var(--pc-surface);
+      border-bottom: 1px solid var(--pc-line);
+    }
+
+    #pc-shop-preview .pc-header-main {
+      align-items: center;
+      display: grid;
+      gap: 24px;
+      grid-template-columns: auto minmax(220px, 1fr) auto;
+      min-height: 96px;
+      padding-bottom: 14px;
+      padding-top: 14px;
+    }
+
+    #pc-shop-preview .pc-brand {
+      align-items: center;
+      display: flex;
+      gap: 12px;
+      white-space: nowrap;
+    }
+
+    #pc-shop-preview .pc-logo {
+      align-items: center;
+      display: flex;
+      gap: 7px;
+      letter-spacing: -0.065em;
+    }
+
+    #pc-shop-preview .pc-logo-pc,
+    #pc-shop-preview .pc-logo-shop {
+      font-size: 34px;
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    #pc-shop-preview .pc-logo-pc {
+      color: var(--pc-blue);
+    }
+
+    #pc-shop-preview .pc-logo-shop {
+      color: var(--pc-purple);
+    }
+
+    #pc-shop-preview .pc-bag {
+      border: 3px solid var(--pc-cyan);
+      border-radius: 7px 7px 12px 12px;
+      height: 31px;
+      margin-left: 2px;
+      position: relative;
+      transform: rotate(14deg) skew(-5deg);
+      width: 38px;
+    }
+
+    #pc-shop-preview .pc-bag::before {
+      border: 3px solid var(--pc-purple);
+      border-bottom: 0;
+      border-radius: 14px 14px 0 0;
+      content: "";
+      height: 12px;
+      left: 7px;
+      position: absolute;
+      top: -12px;
+      width: 17px;
+    }
+
+    #pc-shop-preview .pc-tagline {
+      border-left: 1px solid var(--pc-line);
+      color: var(--pc-muted);
+      font-size: 12px;
+      line-height: 1.35;
+      max-width: 132px;
+      padding-left: 12px;
+      white-space: normal;
+    }
+
+    #pc-shop-preview .pc-search {
+      align-items: center;
+      background: var(--pc-surface);
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      display: flex;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    #pc-shop-preview .pc-search input {
+      background: transparent;
+      border: 0;
+      color: var(--pc-ink);
+      font: inherit;
+      min-width: 0;
+      outline: 0;
+      padding: 12px 14px;
+      width: 100%;
+    }
+
+    #pc-shop-preview .pc-search input::placeholder {
+      color: var(--pc-muted);
+      opacity: 1;
+    }
+
+    #pc-shop-preview .pc-search button {
+      background: var(--pc-cyan);
+      border: 0;
+      color: var(--pc-surface);
+      font: inherit;
+      font-weight: 500;
+      min-height: 45px;
+      padding: 0 18px;
+    }
+
+    #pc-shop-preview .pc-actions {
+      align-items: center;
+      display: flex;
+      gap: 18px;
+    }
+
+    #pc-shop-preview .pc-action {
+      color: var(--pc-blue);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    #pc-shop-preview .pc-category-nav {
+      background: var(--pc-purple);
+      color: var(--pc-surface);
+    }
+
+    #pc-shop-preview .pc-nav-inner {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 28px;
+      min-height: 49px;
+    }
+
+    #pc-shop-preview .pc-nav-inner span {
+      color: var(--pc-surface);
+      font-weight: 500;
+      padding: 8px 0;
+    }
+
+    #pc-shop-preview .pc-nav-inner .pc-nav-active {
+      border-bottom: 3px solid var(--pc-cyan);
+      color: #d8f5ff;
+    }
+
+    #pc-shop-preview .pc-main {
+      padding-bottom: 44px;
+      padding-top: 32px;
+    }
+
+    #pc-shop-preview .pc-hero {
+      align-items: center;
+      background: linear-gradient(115deg, #eaf4fb, #eef0f9 64%, #f4edf8);
+      border: 1px solid #e0e8f1;
+      border-radius: 14px;
+      display: grid;
+      gap: 28px;
+      grid-template-columns: minmax(0, 1.3fr) minmax(180px, 0.7fr);
+      overflow: hidden;
+      padding: 32px 38px;
+    }
+
+    #pc-shop-preview .pc-kicker {
+      color: var(--pc-cyan);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.08em;
+      margin: 0 0 10px;
+      text-transform: uppercase;
+    }
+
+    #pc-shop-preview .pc-hero h1 {
+      color: var(--pc-blue);
+      font-size: 30px;
+      font-weight: 500;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+      margin: 0;
+      max-width: 580px;
+    }
+
+    #pc-shop-preview .pc-hero-copy > p:not(.pc-kicker) {
+      color: var(--pc-muted);
+      font-size: 15px;
+      margin: 12px 0 20px;
+      max-width: 540px;
+    }
+
+    #pc-shop-preview .pc-cta {
+      background: var(--pc-blue);
+      border-radius: 7px;
+      color: var(--pc-surface);
+      display: inline-block;
+      font-weight: 500;
+      padding: 10px 18px;
+      text-decoration: none;
+    }
+
+    #pc-shop-preview .pc-hero-art {
+      align-items: center;
+      background: radial-gradient(circle at 52% 42%, #ffffff 0 24%, transparent 25%), linear-gradient(140deg, #cfeaf5, #e5dcf1);
+      border-radius: 50%;
+      display: flex;
+      height: 190px;
+      justify-content: center;
+      justify-self: end;
+      position: relative;
+      width: 190px;
+    }
+
+    #pc-shop-preview .pc-hero-mark {
+      color: var(--pc-purple);
+      font-size: 25px;
+      font-weight: 500;
+      letter-spacing: -0.04em;
+      transform: rotate(-8deg);
+    }
+
+    #pc-shop-preview .pc-hero-ring {
+      border: 8px solid var(--pc-cyan);
+      border-left-color: transparent;
+      border-radius: 50%;
+      height: 140px;
+      position: absolute;
+      transform: rotate(28deg);
+      width: 140px;
+    }
+
+    #pc-shop-preview .pc-section-heading {
+      align-items: end;
+      display: flex;
+      justify-content: space-between;
+      margin: 30px 0 16px;
+    }
+
+    #pc-shop-preview .pc-section-heading h2 {
+      color: var(--pc-blue);
+      font-size: 20px;
+      font-weight: 500;
+      margin: 0;
+    }
+
+    #pc-shop-preview .pc-section-heading span {
+      color: var(--pc-purple);
+      font-weight: 500;
+    }
+
+    #pc-shop-preview .pc-products {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    #pc-shop-preview .pc-product {
+      background: var(--pc-surface);
+      border: 1px solid var(--pc-line);
+      border-radius: 10px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    #pc-shop-preview .pc-product-art {
+      align-items: center;
+      background: var(--pc-cyan-soft);
+      color: var(--pc-blue);
+      display: flex;
+      font-size: 22px;
+      font-weight: 500;
+      height: 126px;
+      justify-content: center;
+      letter-spacing: 0.04em;
+      margin: 12px;
+    }
+
+    #pc-shop-preview .pc-product:nth-child(2) .pc-product-art {
+      background: #f0eaf6;
+      color: var(--pc-purple);
+    }
+
+    #pc-shop-preview .pc-product:nth-child(3) .pc-product-art {
+      background: #e9edf9;
+      color: var(--pc-blue);
+    }
+
+    #pc-shop-preview .pc-product-copy {
+      padding: 0 14px 16px;
+    }
+
+    #pc-shop-preview .pc-product-copy h3 {
+      color: var(--pc-ink);
+      font-size: 15px;
+      font-weight: 500;
+      margin: 0 0 4px;
+    }
+
+    #pc-shop-preview .pc-product-copy p {
+      color: var(--pc-muted);
+      margin: 0 0 10px;
+    }
+
+    #pc-shop-preview .pc-product-bottom {
+      align-items: center;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #pc-shop-preview .pc-price {
+      color: var(--pc-purple);
+      font-size: 17px;
+      font-weight: 500;
+    }
+
+    #pc-shop-preview .pc-buy {
+      background: var(--pc-cyan);
+      border: 0;
+      border-radius: 6px;
+      color: var(--pc-surface);
+      font: inherit;
+      font-weight: 500;
+      padding: 8px 12px;
+    }
+
+    #pc-shop-preview .pc-footer {
+      background: var(--pc-purple-deep);
+      color: #f8f3ff;
+      padding: 22px 0;
+    }
+
+    #pc-shop-preview .pc-footer-inner {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 24px;
+      justify-content: space-between;
+    }
+
+    #pc-shop-preview .pc-footer-brand {
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    #pc-shop-preview .pc-footer-note {
+      color: #e4d8ef;
+    }
+
+    @media (max-width: 820px) {
+      #pc-shop-preview .pc-header-main {
+        gap: 14px;
+        grid-template-columns: 1fr auto;
+      }
+
+      #pc-shop-preview .pc-search {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+
+      #pc-shop-preview .pc-products {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      #pc-shop-preview .pc-container {
+        padding-left: 15px;
+        padding-right: 15px;
+      }
+
+      #pc-shop-preview .pc-header-main {
+        grid-template-columns: 1fr;
+      }
+
+      #pc-shop-preview .pc-search {
+        grid-column: auto;
+        grid-row: auto;
+      }
+
+      #pc-shop-preview .pc-actions {
+        justify-content: space-between;
+      }
+
+      #pc-shop-preview .pc-nav-inner {
+        gap: 4px 18px;
+      }
+
+      #pc-shop-preview .pc-hero {
+        grid-template-columns: 1fr;
+        padding: 24px 20px;
+      }
+
+      #pc-shop-preview .pc-hero h1 {
+        font-size: 25px;
+      }
+
+      #pc-shop-preview .pc-hero-art {
+        height: 135px;
+        justify-self: center;
+        width: 135px;
+      }
+
+      #pc-shop-preview .pc-hero-ring {
+        height: 100px;
+        width: 100px;
+      }
+
+      #pc-shop-preview .pc-products {
+        grid-template-columns: 1fr;
+      }
+
+      #pc-shop-preview .pc-product {
+        display: grid;
+        grid-template-columns: 112px minmax(0, 1fr);
+      }
+
+      #pc-shop-preview .pc-product-art {
+        height: auto;
+        margin: 10px;
+        min-height: 116px;
+      }
+
+      #pc-shop-preview .pc-product-copy {
+        align-self: center;
+        padding: 12px 12px 12px 0;
+      }
+
+      #pc-shop-preview .pc-section-heading span {
+        font-size: 12px;
+      }
+    }
+  </style>
+
+  <div class="pc-store">
+    <header class="pc-header">
+      <div class="pc-container pc-header-main">
+        <div class="pc-brand" aria-label="PC Shop">
+          <div class="pc-logo" aria-hidden="true">
+            <span class="pc-logo-pc">PC</span>
+            <span class="pc-logo-shop">SHOP</span>
+            <span class="pc-bag"></span>
+          </div>
+          <div class="pc-tagline">Refacciones, accesorios y equipos de cómputo</div>
+        </div>
+        <form class="pc-search" role="search">
+          <input type="search" aria-label="Buscar productos" placeholder="Buscar refacciones, accesorios y más">
+          <button type="button">Buscar</button>
+        </form>
+        <div class="pc-actions">
+          <span class="pc-action">Mi cuenta</span>
+          <span class="pc-action">Carrito · 0</span>
+        </div>
+      </div>
+      <nav class="pc-category-nav" aria-label="Navegación principal">
+        <div class="pc-container pc-nav-inner">
+          <span class="pc-nav-active">Inicio</span>
+          <span>Computadoras</span>
+          <span>Refacciones</span>
+          <span>Accesorios</span>
+          <span>Ofertas</span>
+          <span>Contacto</span>
+        </div>
+      </nav>
+    </header>
+
+    <main class="pc-container pc-main">
+      <section class="pc-hero" aria-label="Presentación de PC Shop">
+        <div class="pc-hero-copy">
+          <p class="pc-kicker">Tecnología para tu día a día</p>
+          <h1>Todo para mantener tu equipo en marcha.</h1>
+          <p>Refacciones, accesorios y equipos de cómputo con atención cercana y asesoría para elegir lo que necesitas.</p>
+          <a class="pc-cta" href="#productos">Explorar productos</a>
+        </div>
+        <div class="pc-hero-art" aria-hidden="true">
+          <span class="pc-hero-ring"></span>
+          <span class="pc-hero-mark">PC SHOP</span>
+        </div>
+      </section>
+
+      <div class="pc-section-heading" id="productos">
+        <h2>Productos destacados</h2>
+        <span>Ver catálogo completo →</span>
+      </div>
+      <section class="pc-products" aria-label="Productos destacados">
+        <article class="pc-product">
+          <div class="pc-product-art" aria-hidden="true">MEMORIA RAM</div>
+          <div class="pc-product-copy">
+            <h3>Memoria RAM DDR4 8 GB</h3>
+            <p>Para computadora de escritorio</p>
+            <div class="pc-product-bottom">
+              <span class="pc-price">$649</span>
+              <button class="pc-buy" type="button">Agregar</button>
+            </div>
+          </div>
+        </article>
+        <article class="pc-product">
+          <div class="pc-product-art" aria-hidden="true">TECLADO USB</div>
+          <div class="pc-product-copy">
+            <h3>Teclado USB compacto</h3>
+            <p>Conexión sencilla y rápida</p>
+            <div class="pc-product-bottom">
+              <span class="pc-price">$389</span>
+              <button class="pc-buy" type="button">Agregar</button>
+            </div>
+          </div>
+        </article>
+        <article class="pc-product">
+          <div class="pc-product-art" aria-hidden="true">SSD 1 TB</div>
+          <div class="pc-product-copy">
+            <h3>Unidad de estado sólido 1 TB</h3>
+            <p>Más espacio y velocidad</p>
+            <div class="pc-product-bottom">
+              <span class="pc-price">$1,299</span>
+              <button class="pc-buy" type="button">Agregar</button>
+            </div>
+          </div>
+        </article>
+      </section>
+    </main>
+
+    <footer class="pc-footer">
+      <div class="pc-container pc-footer-inner">
+        <span class="pc-footer-brand">PC SHOP</span>
+        <span class="pc-footer-note">Refacciones, accesorios y equipos de cómputo</span>
+        <span class="pc-footer-note">Asesoría y contacto</span>
+      </div>
+    </footer>
+  </div>
+</div>

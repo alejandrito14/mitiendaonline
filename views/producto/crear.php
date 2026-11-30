@@ -13,6 +13,7 @@
         return isset($data[$talla][$field]) ? $data[$talla][$field] : 0;
     }
     
+    $precios_mayoreo = $precios_mayoreo ?? [];
     $tipo_seleccionado = 'unico'; 
 
     if(isset($edit) && isset($pro) && is_object($pro)){
@@ -33,19 +34,43 @@
     }
 ?>
 
+<?php if(!empty($_SESSION['mayoreo_form'])):
+    $form = $_SESSION['mayoreo_form'];
+    $nombre_val = $form['nombre'] ?? $nombre_val;
+    $desc_val = $form['descripcion'] ?? $desc_val;
+    $precio_val = $form['precio'] ?? $precio_val;
+    $cat_val = $form['categoria'] ?? $cat_val;
+    $oferta_val = $form['oferta'] ?? $oferta_val;
+    $tipo_seleccionado = $form['tipo_variante'] ?? $tipo_seleccionado;
+    $precios_mayoreo = [];
+    foreach(($form['mayoreo_cantidad'] ?? []) as $i => $cantidad){
+        $precios_mayoreo[] = ['cantidad_minima' => $cantidad, 'precio' => $form['mayoreo_precio'][$i] ?? ''];
+    }
+    foreach(['ropa_adulto', 'ropa_nino', 'calzado_adulto', 'calzado_nino'] as $tipo){
+        foreach(($form['stock_'.$tipo] ?? []) as $talla => $stock){
+            $stocks_tallas[$talla] = ['stock' => $stock, 'precio' => $form['precio_'.$tipo][$talla] ?? ''];
+        }
+    }
+    if(isset($form['stock_unico'])) $stocks_tallas['Única']['stock'] = $form['stock_unico'];
+    unset($_SESSION['mayoreo_form']);
+endif; ?>
 <h1 class="mb-4"><?=$titulo?></h1>
+<?php if(!empty($_SESSION['mayoreo_error'])): ?>
+    <div class="alert alert-danger"><?=htmlspecialchars($_SESSION['mayoreo_error'], ENT_QUOTES, 'UTF-8')?></div>
+    <?php unset($_SESSION['mayoreo_error']); ?>
+<?php endif; ?>
 
 <div class="card shadow p-4 mb-5">
     <form action="<?=$url_action?>" method="POST" enctype="multipart/form-data">
         
         <div class="mb-3">
             <label class="form-label">Nombre</label>
-            <input type="text" name="nombre" class="form-control" value="<?=$nombre_val?>" required>
+            <input type="text" name="nombre" class="form-control" value="<?=htmlspecialchars((string)$nombre_val, ENT_QUOTES, 'UTF-8')?>" required>
         </div>
 
         <div class="mb-3">
             <label class="form-label">Descripción</label>
-            <textarea name="descripcion" class="form-control" rows="3"><?=$desc_val?></textarea>
+            <textarea name="descripcion" class="form-control" rows="3"><?=htmlspecialchars((string)$desc_val, ENT_QUOTES, 'UTF-8')?></textarea>
         </div>
 
         <div class="row">
@@ -53,7 +78,7 @@
                 <label class="form-label">Precio Base (General)</label>
                 <div class="input-group">
                     <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
-                    <input type="number" name="precio" step="0.01" class="form-control" value="<?=$precio_val?>" required>
+                    <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio" class="form-control" value="<?=htmlspecialchars((string)$precio_val, ENT_QUOTES, 'UTF-8')?>" required>
                 </div>
                 <div class="form-text">Este precio se usará si no especificas uno por talla.</div>
             </div>
@@ -64,6 +89,23 @@
                     <option value="NO" <?= $oferta_val == 'NO' ? 'selected' : '' ?>>No</option>
                     <option value="SI" <?= $oferta_val == 'SI' ? 'selected' : '' ?>>Sí</option>
                 </select>
+            </div>
+        </div>
+
+        <div class="card mb-3 border-info">
+            <div class="card-header fw-bold">Precios de mayoreo (opcional)</div>
+            <div class="card-body">
+                <p class="form-text mt-0">Agrega niveles por cantidad. Se suman las tallas del mismo producto; el precio es por pieza y se aplica a todas las tallas. Si una talla cuesta menos, conserva su precio menor. Los cupones no se acumulan con mayoreo. El precio no debe aumentar al subir la cantidad.</p>
+                <div id="niveles-mayoreo">
+                    <?php foreach($precios_mayoreo as $nivel): ?>
+                        <div class="row g-2 align-items-end mb-2 nivel-mayoreo">
+                            <div class="col-sm-4"><label class="form-label">Desde piezas</label><input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" class="form-control" name="mayoreo_cantidad[]" data-min="2" value="<?=htmlspecialchars((string)$nivel['cantidad_minima'], ENT_QUOTES, 'UTF-8')?>"></div>
+                            <div class="col-sm-4"><label class="form-label">Precio por pieza</label><input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" class="form-control" name="mayoreo_precio[]" data-min="0.01" value="<?=htmlspecialchars((string)$nivel['precio'], ENT_QUOTES, 'UTF-8')?>"></div>
+                            <div class="col-sm-3"><button type="button" class="btn btn-outline-danger quitar-nivel">Quitar</button></div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+                <button type="button" class="btn btn-outline-primary btn-sm" id="agregar-mayoreo">Agregar nivel</button>
             </div>
         </div>
 
@@ -88,10 +130,10 @@
                             $stock = getVal($stocks_tallas, $t, 'stock'); $price = getVal($stocks_tallas, $t, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold mb-1"><?=$t?></label>
-                            <input type="number" name="stock_ropa_adulto[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_ropa_adulto[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
-                                <input type="number" name="precio_ropa_adulto[<?=$t?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>" step="0.01">
+                                <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_ropa_adulto[<?=$t?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
                             </div>
                         </div>
                         <?php endforeach; ?>
@@ -104,10 +146,10 @@
                              $stock = getVal($stocks_tallas, $t, 'stock'); $price = getVal($stocks_tallas, $t, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold">T-<?=$t?></label>
-                            <input type="number" name="stock_ropa_nino[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_ropa_nino[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
-                                <input type="number" name="precio_ropa_nino[<?=$t?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>" step="0.01">
+                                <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_ropa_nino[<?=$t?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
                             </div>
                         </div>
                         <?php endforeach; ?>
@@ -120,10 +162,10 @@
                              $stock = getVal($stocks_tallas, $i, 'stock'); $price = getVal($stocks_tallas, $i, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold"><?=$i?></label>
-                            <input type="number" name="stock_calzado_adulto[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_calzado_adulto[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
-                                <input type="number" name="precio_calzado_adulto[<?=$i?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>" step="0.01">
+                                <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_calzado_adulto[<?=$i?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
                             </div>
                         </div>
                         <?php endfor; ?>
@@ -136,10 +178,10 @@
                              $stock = getVal($stocks_tallas, $i, 'stock'); $price = getVal($stocks_tallas, $i, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold"><?=$i?></label>
-                            <input type="number" name="stock_calzado_nino[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_calzado_nino[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
-                                <input type="number" name="precio_calzado_nino[<?=$i?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>" step="0.01">
+                                <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_calzado_nino[<?=$i?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
                             </div>
                         </div>
                         <?php endfor; ?>
@@ -148,7 +190,7 @@
 
                 <div id="block_unico" class="stock-block" style="display:none;">
                     <label class="form-label">Stock General:</label>
-                    <input type="number" name="stock_unico" class="form-control" value="<?=(isset($stocks_tallas['Única']['stock']) ? $stocks_tallas['Única']['stock'] : 0)?>" min="0">
+                    <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_unico" class="form-control" value="<?=(isset($stocks_tallas['Única']['stock']) ? $stocks_tallas['Única']['stock'] : 0)?>" data-min="0">
                 </div>
             </div>
         </div>
@@ -173,11 +215,13 @@
                 <?php if(isset($pro) && is_object($pro) && !empty($pro->imagen)): ?>
                     <div class="mb-2"><img src="<?=Utils::showImage($pro->imagen)?>" width="100"></div>
                 <?php endif; ?>
-                <input type="file" name="imagen" class="form-control">
+                <input type="file" accept="image/jpeg,image/png,image/gif" data-preview-images name="imagen" class="form-control">
+                <div class="mt-2" data-image-preview aria-live="polite"></div>
             </div>
             <div class="col-md-6 mb-3">
                 <label class="form-label fw-bold text-primary"><i class="bi bi-images"></i> Galería (Opcional)</label>
-                <input type="file" name="galeria[]" class="form-control" multiple accept="image/*">
+                <input type="file" data-preview-images name="galeria[]" class="form-control" multiple accept="image/jpeg,image/png,image/gif">
+                <div class="mt-2" data-image-preview aria-live="polite"></div>
             </div>
         </div>
         
@@ -205,6 +249,16 @@
 </div>
 
 <script>
+    const nivelesMayoreo = document.getElementById('niveles-mayoreo');
+    document.getElementById('agregar-mayoreo').addEventListener('click', function(){
+        const row = document.createElement('div');
+        row.className = 'row g-2 align-items-end mb-2 nivel-mayoreo';
+        row.innerHTML = '<div class="col-sm-4"><label class="form-label">Desde piezas</label><input type="text" inputmode="numeric" data-numeric="integer" data-min="2" pattern="[0-9]+" class="form-control" name="mayoreo_cantidad[]"></div><div class="col-sm-4"><label class="form-label">Precio por pieza</label><input type="text" inputmode="decimal" data-numeric="decimal" data-min="0.01" pattern="[0-9]+(\\.[0-9]{1,2})?" class="form-control" name="mayoreo_precio[]"></div><div class="col-sm-3"><button type="button" class="btn btn-outline-danger quitar-nivel">Quitar</button></div>';
+        nivelesMayoreo.appendChild(row);
+    });
+    nivelesMayoreo.addEventListener('click', function(event){
+        if(event.target.classList.contains('quitar-nivel')) event.target.closest('.nivel-mayoreo').remove();
+    });
     function mostrarStock(){
         var tipo = document.getElementById('tipo_variante').value;
         var bloques = document.getElementsByClassName('stock-block');

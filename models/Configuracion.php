@@ -54,6 +54,24 @@ class Configuracion {
         return $this->db->query($sql);
     }
 
+    // Guarda una paleta completa sin dejar colores a medias si falla una consulta.
+    public function setValues(array $values): bool {
+        try {
+            $this->db->begin_transaction();
+            foreach ($values as $key => $value) {
+                if (!$this->setValue($key, $value)) {
+                    $this->db->rollback();
+                    return false;
+                }
+            }
+            $this->db->commit();
+            return true;
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            return false;
+        }
+    }
+
     // Método legacy para mantener compatibilidad con el helper
     public function getMoneda() {
         return $this->getValue('moneda');

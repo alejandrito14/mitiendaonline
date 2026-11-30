@@ -5,6 +5,8 @@ require_once 'models/Cupon.php';
 class CarritoController {
 
     public function index(){
+        $error = Utils::actualizarCarrito();
+        if($error) $_SESSION['carrito_error'] = $error;
         if(isset($_SESSION['carrito']) && count($_SESSION['carrito']) >= 1){
             $carrito = $_SESSION['carrito'];
         }else{
@@ -24,24 +26,30 @@ class CarritoController {
             $talla = 'Única'; // Talla por defecto si no viene del form
         } else {
             header('Location:'.base_url);
+            return;
         }
 
+        $cantidad = isset($_POST['cantidad']) ? filter_var($_POST['cantidad'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) : 1;
+        if(!$cantidad){
+            $_SESSION['carrito_error'] = 'Indica una cantidad válida.';
+            header('Location:'.base_url.'carrito/index');
+            return;
+        }
+        $producto_id = (int)$producto_id;
         $productoModel = new Producto();
         $productoModel->setId($producto_id);
         
         // --- OBTENER DATOS DE LA TALLA (PRECIO Y STOCK) ---
         $infoTalla = $productoModel->getInfoByTalla($talla);
         
-        // Si no encuentra la talla específica (caso raro), usa el general
-        if(!$infoTalla) { 
-            $pro = $productoModel->getOne();
-            $precio_real = $pro->precio;
-            $stock_real = $pro->stock;
-        } else {
-            $pro = $productoModel->getOne(); // Necesitamos el nombre e imagen del producto base
-            $precio_real = $infoTalla->precio;
-            $stock_real = $infoTalla->stock;
+        $pro = $productoModel->getOne();
+        if(!$pro || (int)$pro->activo !== 1 || !$infoTalla){
+            $_SESSION['carrito_error'] = 'Selecciona una variante disponible del producto.';
+            header('Location:'.base_url.'carrito/index');
+            return;
         }
+        $precio_real = $infoTalla->precio;
+        $stock_real = (int)$infoTalla->stock;
 
         if(isset($_SESSION['carrito'])){
             $counter = 0;
@@ -50,10 +58,10 @@ class CarritoController {
                 if($elemento['id_producto'] == $producto_id && $elemento['talla'] == $talla){
                     $counter++;
                     
-                    if($elemento['unidades'] + 1 > $stock_real){
+                    if($elemento['unidades'] + $cantidad > $stock_real){
                         $_SESSION['carrito_error'] = "No hay más stock disponible de la talla $talla.";
                     } else {
-                        $_SESSION['carrito'][$indice]['unidades']++;
+                        $_SESSION['carrito'][$indice]['unidades'] += $cantidad;
                     }
                 }
             }
@@ -62,19 +70,20 @@ class CarritoController {
         if(!isset($counter) || $counter == 0){
             // Añadir producto nuevo al carrito
             if(is_object($pro)){
-                if($stock_real > 0){
+                if($stock_real >= $cantidad){
                     $_SESSION['carrito'][] = array(
                         "id_producto" => $pro->id,
                         "precio" => $precio_real, // GUARDAMOS EL PRECIO DE LA TALLA
-                        "unidades" => 1,
+                        "unidades" => $cantidad,
                         "producto" => $pro,
                         "talla" => $talla // GUARDAMOS LA TALLA
                     );
                 } else {
-                    $_SESSION['carrito_error'] = "La talla $talla está agotada.";
+                    $_SESSION['carrito_error'] = "La cantidad solicitada supera el stock de la talla $talla.";
                 }
             }
         }
+        Utils::actualizarCarrito();
         header("Location:".base_url."carrito/index");
     }
 
@@ -85,6 +94,7 @@ class CarritoController {
             // Reordenar array para evitar huecos en índices
             $_SESSION['carrito'] = array_values($_SESSION['carrito']);
         }
+        Utils::actualizarCarrito();
         header("Location:".base_url."carrito/index");
     }
 
@@ -113,6 +123,7 @@ class CarritoController {
                 $_SESSION['carrito_error'] = "Has alcanzado el límite de stock para la talla $talla_actual.";
             }
         }
+        Utils::actualizarCarrito();
         header("Location:".base_url."carrito/index");
     }
     
@@ -126,6 +137,7 @@ class CarritoController {
                 $_SESSION['carrito'] = array_values($_SESSION['carrito']);
             }
         }
+        Utils::actualizarCarrito();
         header("Location:".base_url."carrito/index");
     }
 

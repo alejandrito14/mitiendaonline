@@ -44,7 +44,10 @@
                                     <img src="https://via.placeholder.com/60" class="rounded-circle border">
                                 <?php endif; ?>
                             </div>
-                            <input type="file" name="imagen" class="form-control">
+                            <div class="flex-grow-1">
+                                <input type="file" accept="image/jpeg,image/png,image/gif" data-preview-images name="imagen" class="form-control">
+                                <div class="mt-2" data-image-preview aria-live="polite"></div>
+                            </div>
                         </div>
                     </div>
 

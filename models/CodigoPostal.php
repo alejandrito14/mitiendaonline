@@ -44,6 +44,11 @@ class CodigoPostal {
         return $row;
     }
 
+    public function getAsentamientosByCP($cp){
+        $cp = $this->db->real_escape_string($cp);
+        return $this->db->query("SELECT DISTINCT asentamiento FROM codigos_postales WHERE codigo_postal = '{$cp}' AND asentamiento <> '' ORDER BY asentamiento ASC");
+    }
+
     public function getEstados(){
         return $this->db->query("SELECT DISTINCT estado FROM codigos_postales WHERE estado <> '' ORDER BY estado ASC");
     }

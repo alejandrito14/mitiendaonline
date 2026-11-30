@@ -2,8 +2,10 @@
     // CARGAR CONFIGURACIÓN GLOBAL DE LA EMPRESA
     // Esto nos permite usar el nombre y logo en el menú
     require_once 'models/Configuracion.php';
+    require_once 'helpers/theme.php';
     $conf_header = new Configuracion();
     $empresa_data = $conf_header->getAll();
+    $tema_css = TemaColores::css(TemaColores::fromConfig($empresa_data));
     $meta_nombre_empresa = (string)($empresa_data->nombre_empresa ?? 'Tienda en línea');
     $meta_descripcion = (string)($empresa_data->footer_descripcion ?? 'Productos y soluciones para tus proyectos.');
     $meta_logo_archivo = basename((string)($empresa_data->logo ?? ''));
@@ -30,6 +32,7 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css">
     <link rel="stylesheet" href="<?=base_url?>assets/css/styles.css">
+    <style><?= $tema_css ?></style>
 </head>
 <body>
     <?php
@@ -162,7 +165,6 @@
                 <div class="store-nav-links">
                     <a class="store-nav-link <?=$is_home ? 'active' : ''?>" href="<?=base_url?>">Inicio</a>
                     <a class="store-nav-link" href="<?=base_url?>#carouselOfertas">Ofertas</a>
-                    <a class="store-nav-link" href="<?=base_url?>contenido/centro_ayuda">Ayuda</a>
                     <div class="store-category-links d-none d-lg-flex align-items-center gap-2">
                         <?php foreach($categorias_menu as $categoria_menu): ?>
                             <?php $is_active_category = $active_category_id === (int)$categoria_menu->id; ?>

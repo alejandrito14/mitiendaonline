@@ -58,6 +58,20 @@ class CodigoPostalController {
         echo json_encode($row ?: []);
     }
 
+    public function asentamientos(){
+        header('Content-Type: application/json; charset=utf-8');
+        $cp = $_GET['cp'] ?? '';
+        $model = new CodigoPostal();
+        $result = $model->getAsentamientosByCP($cp);
+        $items = [];
+        if($result){
+            while($row = $result->fetch_object()){
+                $items[] = $row->asentamiento;
+            }
+        }
+        echo json_encode($items);
+    }
+
     public function importar(){
         Utils::isAdmin();
 

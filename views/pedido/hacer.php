@@ -17,13 +17,14 @@
                     <?php $stats = Utils::statsCarrito(); ?>
                     
                     <form action="<?=base_url?>pedido/add" method="POST">
+                        <input type="hidden" name="stripe_checkout_csrf" value="<?=htmlspecialchars($_SESSION['stripe_checkout_csrf'], ENT_QUOTES, 'UTF-8')?>">
                         
                         <h5 class="mb-3 border-bottom pb-2">Dirección de Entrega</h5>
                         <div class="row mb-3">
                             <div class="col-md-4">
                                 <label class="form-label">Código Postal</label>
-                                <input type="text" name="codigo_postal" id="codigo_postal" class="form-control" placeholder="Ej: 29060" maxlength="10" required>
-                                <div class="form-text">Escribe el CP para autocompletar estado, municipio y ciudad.</div>
+                                <input type="text" name="codigo_postal" id="codigo_postal" class="form-control" placeholder="Ej: 29060" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="postal-code" required>
+                                <div id="codigo_postal_estado" class="form-text" role="status" aria-live="polite">Escribe 5 dígitos para buscar estado, municipio y ciudad.</div>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label">Estado</label>
@@ -48,7 +49,9 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Colonia / Asentamiento</label>
-                                <input type="text" name="asentamiento" id="asentamiento" class="form-control" placeholder="Se autocompleta si el CP tiene un solo asentamiento">
+                                <select name="asentamiento" id="asentamiento" class="form-select">
+                                    <option value="">-- Selecciona colonia --</option>
+                                </select>
                             </div>
                         </div>
 
@@ -83,7 +86,7 @@
                         
                         <div class="payment-options mb-4">
                             <div class="form-check p-3 border rounded mb-2 bg-light">
-                                <input class="form-check-input" type="radio" name="metodo_pago" id="pago_tarjeta" value="Tarjeta de Crédito/Débito" checked>
+                                <input class="form-check-input" type="radio" name="metodo_pago" id="pago_tarjeta" value="Tarjeta de Crédito/Débito" required>
                                 <label class="form-check-label w-100 fw-bold" for="pago_tarjeta">
                                     <i class="bi bi-credit-card-2-front-fill text-primary"></i> Tarjeta de Crédito / Débito
                                     <small class="d-block text-muted fw-normal">Visa, Mastercard, Amex</small>
@@ -91,7 +94,7 @@
                             </div>
 
                             <div class="form-check p-3 border rounded bg-light">
-                                <input class="form-check-input" type="radio" name="metodo_pago" id="pago_transferencia" value="Transferencia Bancaria">
+                                <input class="form-check-input" type="radio" name="metodo_pago" id="pago_transferencia" value="Transferencia Bancaria" required>
                                 <label class="form-check-label w-100 fw-bold" for="pago_transferencia">
                                     <i class="bi bi-bank text-primary"></i> Transferencia Bancaria
                                     <small class="d-block text-muted fw-normal">BCP, Interbank, BBVA</small>
@@ -99,7 +102,7 @@
                             </div>
                         </div>
 
-                        <div id="stripe-box" class="mb-4">
+                        <div id="stripe-box" class="mb-4" hidden>
                             <label class="form-label fw-bold">Datos de la tarjeta</label>
                             <div id="card-element" class="form-control p-3" style="min-height: 48px;"></div>
                             <div id="card-errors" class="text-danger small mt-2"></div>
@@ -143,6 +146,7 @@
     const payButton = document.getElementById('pay-button');
     const cardErrors = document.getElementById('card-errors');
     const codigoPostal = document.getElementById('codigo_postal');
+    const codigoPostalEstado = document.getElementById('codigo_postal_estado');
     const provincia = document.getElementById('provincia');
     const localidad = document.getElementById('localidad');
     const ciudad = document.getElementById('ciudad');
@@ -160,23 +164,9 @@
     const subtotalBase = <?=json_encode((float)$stats['total_con_descuento'])?>;
     const envioBase = <?=json_encode($envio_inicial)?>;
 
-    const stripe = Stripe('<?=STRIPE_PUBLISHABLE_KEY?>');
-    const elements = stripe.elements();
-    const card = elements.create('card', {
-        hidePostalCode: true,
-        style: {
-            base: {
-                fontSize: '16px',
-                color: '#212529',
-                '::placeholder': { color: '#6c757d' }
-            }
-        }
-    });
-    card.mount('#card-element');
-
     function toggleStripeBox() {
         const isCard = tarjetaRadio && tarjetaRadio.checked;
-        stripeBox.style.display = isCard ? 'block' : 'none';
+        stripeBox.hidden = !isCard;
     }
 
     if (tarjetaRadio) tarjetaRadio.addEventListener('change', toggleStripeBox);
@@ -213,6 +203,11 @@
         return await response.json();
     }
 
+    async function loadAsentamientos(cp){
+        const response = await fetch('<?=base_url?>codigopostal/asentamientos?cp=' + encodeURIComponent(cp), { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        return await response.json();
+    }
+
     async function calcularEnvio(cp){
         const formData = new FormData();
         formData.append('codigo_postal', cp);
@@ -231,49 +226,90 @@
         fillSelect(provincia, estados, '-- Selecciona --');
     }
 
-    initEstados().catch(() => {});
+    const estadosReady = initEstados().catch(() => {});
+    let ultimoCP = '';
+    let busquedaVersion = 0;
+    let busquedaTimer;
 
-    codigoPostal.addEventListener('blur', async function(){
-        const cp = codigoPostal.value.trim();
-        if(!cp) return;
+    function mensajeCP(texto, error = false){
+        codigoPostalEstado.textContent = texto;
+        codigoPostalEstado.classList.toggle('text-danger', error);
+    }
+
+    async function buscarCodigoPostal(cp){
+        if(cp.length !== 5 || cp === ultimoCP) return;
+        ultimoCP = cp;
+        const version = busquedaVersion;
+        const vigente = () => version === busquedaVersion && codigoPostal.value === cp;
+        mensajeCP('Buscando código postal...');
 
         try {
             const data = await lookupCP(cp);
-            if(!data || !data.codigo_postal){
-                return;
-            }
+            if(!vigente()) return;
 
-            if(data.estado){
-                const estados = await loadEstados();
-                fillSelect(provincia, estados, '-- Selecciona --');
-                provincia.value = data.estado;
-            }
+            if(data && data.codigo_postal){
+                await estadosReady;
+                if(!provincia.options.length || provincia.options.length === 1){
+                    await initEstados();
+                }
+                if(!vigente()) return;
 
-            if(data.estado){
+                provincia.value = data.estado || '';
                 const municipios = await loadMunicipios(data.estado);
+                if(!vigente()) return;
                 fillSelect(localidad, municipios, '-- Selecciona --');
                 localidad.value = data.municipio || '';
-            }
 
-            if(data.estado && data.municipio){
                 const ciudades = await loadCiudades(data.estado, data.municipio);
+                if(!vigente()) return;
                 fillSelect(ciudad, ciudades, '-- Selecciona --');
                 ciudad.value = data.ciudad || '';
-            }
-
-            if(data.asentamiento && !asentamiento.value){
-                asentamiento.value = data.asentamiento;
+                const asentamientos = await loadAsentamientos(cp);
+                if(!vigente()) return;
+                fillSelect(asentamiento, asentamientos, '-- Selecciona colonia --');
+                asentamiento.value = asentamientos.includes(data.asentamiento) ? data.asentamiento : '';
+                mensajeCP('Código postal encontrado. Revisa tu colonia y dirección.');
+            } else {
+                mensajeCP('No encontramos ese código postal. Selecciona tu estado, municipio y ciudad.', true);
             }
 
             const envioData = await calcularEnvio(cp);
-            if(envioData && typeof envioData.costo_envio !== 'undefined'){
+            if(vigente() && envioData && typeof envioData.costo_envio !== 'undefined'){
                 envioPreview.textContent = '$' + Number(envioData.costo_envio).toFixed(2);
                 totalPreview.textContent = '$' + Number(envioData.total).toFixed(2);
                 stripeAmount.value = Number(envioData.total).toFixed(2);
             }
         } catch (error) {
+            if(vigente()){
+                ultimoCP = '';
+                mensajeCP('No se pudo consultar el código postal. Intenta de nuevo.', true);
+            }
             console.error('Error buscando CP', error);
         }
+    }
+
+    codigoPostal.addEventListener('input', function(){
+        const cp = codigoPostal.value.replace(/\D/g, '').slice(0, 5);
+        codigoPostal.value = cp;
+        clearTimeout(busquedaTimer);
+        busquedaVersion++;
+        ultimoCP = '';
+        fillSelect(localidad, [], '-- Selecciona --');
+        fillSelect(ciudad, [], '-- Selecciona --');
+        fillSelect(asentamiento, [], '-- Selecciona colonia --');
+        provincia.value = '';
+        envioPreview.textContent = '$' + Number(envioBase).toFixed(2);
+        totalPreview.textContent = '$' + Number(subtotalBase + envioBase).toFixed(2);
+        stripeAmount.value = Number(subtotalBase + envioBase).toFixed(2);
+        mensajeCP(cp.length === 5 ? 'Buscando código postal...' : 'Escribe 5 dígitos para buscar estado, municipio y ciudad.');
+        if(cp.length === 5){
+            busquedaTimer = setTimeout(() => buscarCodigoPostal(cp), 250);
+        }
+    });
+
+    codigoPostal.addEventListener('blur', function(){
+        clearTimeout(busquedaTimer);
+        buscarCodigoPostal(codigoPostal.value.trim());
     });
 
     provincia.addEventListener('change', async function(){
@@ -294,9 +330,31 @@
         fillSelect(ciudad, ciudades, '-- Selecciona --');
     });
 
-    card.on('change', function(event) {
-        cardErrors.textContent = event.error ? event.error.message : '';
-    });
+    let stripe = null;
+    let card = null;
+    try {
+        const stripeKey = <?=json_encode(STRIPE_PUBLISHABLE_KEY)?>;
+        if(typeof Stripe !== 'function' || !stripeKey){
+            throw new Error('El pago con tarjeta no está disponible en este momento.');
+        }
+        stripe = Stripe(stripeKey);
+        card = stripe.elements().create('card', {
+            hidePostalCode: true,
+            style: {
+                base: {
+                    fontSize: '16px',
+                    color: '#212529',
+                    '::placeholder': { color: '#6c757d' }
+                }
+            }
+        });
+        card.mount('#card-element');
+        card.on('change', function(event) {
+            cardErrors.textContent = event.error ? event.error.message : '';
+        });
+    } catch (error) {
+        cardErrors.textContent = error.message;
+    }
 
     form.addEventListener('submit', async function(event) {
         if (!tarjetaRadio || !tarjetaRadio.checked) {
@@ -304,17 +362,23 @@
         }
 
         event.preventDefault();
+        if(!stripe || !card){
+            cardErrors.textContent = 'El pago con tarjeta no está disponible en este momento.';
+            return;
+        }
         payButton.disabled = true;
         payButton.textContent = 'Procesando pago...';
         cardErrors.textContent = '';
 
+        let pedidoEnProceso = null;
+        let confirmacionIniciada = false;
         try {
             const intentResponse = await fetch('<?=base_url?>pedido/createPaymentIntent', {
                 method: 'POST',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest'
                 },
-                body: new URLSearchParams({ codigo_postal: codigoPostal.value.trim() })
+                body: new FormData(form)
             });
 
             const intentText = await intentResponse.text();
@@ -333,6 +397,8 @@
             totalPreview.textContent = '$' + Number(intentData.total).toFixed(2);
             stripeAmount.value = Number(intentData.total).toFixed(2);
 
+            pedidoEnProceso = intentData.pedido_id;
+            confirmacionIniciada = true;
             const result = await stripe.confirmCardPayment(intentData.client_secret, {
                 payment_method: {
                     card: card,
@@ -343,31 +409,24 @@
             });
 
             if (result.error) {
+                // Solo ofrecemos otro intento si Stripe confirma que no se realizó el pago.
+                if (result.error.payment_intent && result.error.payment_intent.status === 'requires_payment_method') {
+                    confirmacionIniciada = false;
+                }
                 throw new Error(result.error.message);
             }
 
-            if (result.paymentIntent && result.paymentIntent.status === 'succeeded') {
-                stripePaymentId.value = result.paymentIntent.id;
-                stripeStatus.value = result.paymentIntent.status;
-                stripePaymentMethod.value = result.paymentIntent.payment_method || 'card';
-                const paidAmount = result.paymentIntent.amount_received ?? result.paymentIntent.amount ?? intentData.amount ?? 0;
-                stripeAmount.value = (paidAmount / 100).toFixed(2);
-                stripeCurrency.value = result.paymentIntent.currency || stripeCurrency.value;
-                if (result.paymentIntent.charges && result.paymentIntent.charges.data && result.paymentIntent.charges.data.length > 0) {
-                    const charge = result.paymentIntent.charges.data[0];
-                    stripeBrand.value = charge.payment_method_details?.card?.brand || '';
-                    stripeLast4.value = charge.payment_method_details?.card?.last4 || '';
-                }
-                stripeMeta.value = JSON.stringify({
-                    payment_intent: result.paymentIntent.id,
-                    status: result.paymentIntent.status
-                });
-                form.submit();
+            if (result.paymentIntent && ['succeeded', 'processing'].includes(result.paymentIntent.status)) {
+                window.location.href = '<?=base_url?>pedido/esperarPago?id=' + encodeURIComponent(intentData.pedido_id);
                 return;
             }
 
             throw new Error('El pago no pudo completarse.');
         } catch (error) {
+            if (confirmacionIniciada && pedidoEnProceso) {
+                window.location.href = '<?=base_url?>pedido/esperarPago?id=' + encodeURIComponent(pedidoEnProceso);
+                return;
+            }
             cardErrors.textContent = error.message || 'Ocurrió un error procesando la tarjeta.';
             payButton.disabled = false;
             payButton.textContent = 'Confirmar y Pagar';

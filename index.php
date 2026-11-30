@@ -35,12 +35,14 @@ $action = $_GET['action'] ?? action_default;
 $is_ajax_route = false;
 if(isset($_GET['controller'], $_GET['action'])){
     $ajax_routes = [
+        ['stripe', 'webhook'],
         ['pedido', 'createPaymentIntent'],
         ['pedido', 'calcularEnvioAjax'],
         ['codigopostal', 'estados'],
         ['codigopostal', 'municipios'],
         ['codigopostal', 'ciudades'],
         ['codigopostal', 'buscarCP'],
+        ['codigopostal', 'asentamientos'],
         ['favorito', 'add'],
     ];
     foreach($ajax_routes as $route){

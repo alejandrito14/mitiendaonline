@@ -2,3 +2,6 @@
 /.env
 /.env.local
 /config/mail.php
+
+/config/stripe.php
+/config/.stripe-*

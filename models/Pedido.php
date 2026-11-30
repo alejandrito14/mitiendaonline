@@ -14,6 +14,9 @@ class Pedido {
     private $coste_envio;
     private $metodo_pago;
     private $estado;
+    private $paqueteria;
+    private $numero_guia;
+    private $url_rastreo;
     private $fecha;
     private $hora;
     private $db;
@@ -37,6 +40,9 @@ class Pedido {
     function setCosteEnvio($coste_envio) { $this->coste_envio = $coste_envio; }
     function setMetodoPago($metodo_pago) { $this->metodo_pago = $metodo_pago; }
     function setEstado($estado) { $this->estado = $estado; }
+    function setPaqueteria($paqueteria) { $this->paqueteria = $this->db->real_escape_string($paqueteria); }
+    function setNumeroGuia($numero_guia) { $this->numero_guia = $this->db->real_escape_string($numero_guia); }
+    function setUrlRastreo($url_rastreo) { $this->url_rastreo = $this->db->real_escape_string($url_rastreo); }
     function setFecha($fecha) { $this->fecha = $fecha; }
     function setHora($hora) { $this->hora = $hora; }
     
@@ -58,14 +64,15 @@ class Pedido {
     function getFecha() { return $this->fecha; }
     function getHora() { return $this->hora; }
 
-    public function save(){
+    public function save($estado_inicial = 'confirm'){
+        if (!in_array($estado_inicial, ['confirm', 'pending_payment'], true)) return false;
         $codigo_postal = isset($this->codigo_postal) ? "'{$this->codigo_postal}'" : "NULL";
         $estado_envio = isset($this->estado_envio) ? "'{$this->estado_envio}'" : "NULL";
         $municipio_envio = isset($this->municipio_envio) ? "'{$this->municipio_envio}'" : "NULL";
         $ciudad_envio = isset($this->ciudad_envio) ? "'{$this->ciudad_envio}'" : "NULL";
         $asentamiento_envio = isset($this->asentamiento_envio) ? "'{$this->asentamiento_envio}'" : "NULL";
         $sql = "INSERT INTO pedidos (usuario_id, provincia, localidad, direccion, codigo_postal, estado_envio, municipio_envio, ciudad_envio, asentamiento_envio, coste, coste_envio, metodo_pago, estado, fecha, hora)
-                VALUES ({$this->usuario_id}, '{$this->provincia}', '{$this->localidad}', '{$this->direccion}', {$codigo_postal}, {$estado_envio}, {$municipio_envio}, {$ciudad_envio}, {$asentamiento_envio}, {$this->coste}, {$this->coste_envio}, '{$this->metodo_pago}', 'confirm', CURDATE(), CURTIME());";
+                VALUES ({$this->usuario_id}, '{$this->provincia}', '{$this->localidad}', '{$this->direccion}', {$codigo_postal}, {$estado_envio}, {$municipio_envio}, {$ciudad_envio}, {$asentamiento_envio}, {$this->coste}, {$this->coste_envio}, '{$this->metodo_pago}', '{$estado_inicial}', CURDATE(), CURTIME());";
         $save = $this->db->query($sql);
         if($save){
             $this->id = $this->db->insert_id;
@@ -77,19 +84,21 @@ class Pedido {
         return $this->db;
     }
 
-    public function save_linea(){
+    public function save_linea($descontar_stock = true){
         $sql = "SELECT LAST_INSERT_ID() as 'pedido';";
         $query = $this->db->query($sql);
         $pedido_id = $query->fetch_object()->pedido;
         
         foreach($_SESSION['carrito'] as $elemento){
             $producto = $elemento['producto'];
-            $talla = $elemento['talla'];
-            $unidades = $elemento['unidades'];
-            
-            $insert = "INSERT INTO lineas_pedidos VALUES(NULL, {$pedido_id}, {$producto->id}, {$unidades}, '{$talla}')";
+            $talla = $this->db->real_escape_string($elemento['talla']);
+            $unidades = (int)$elemento['unidades'];
+            $precio = number_format((float)$elemento['precio'], 2, '.', '');
+
+            $insert = "INSERT INTO lineas_pedidos (pedido_id, producto_id, unidades, talla, precio_unitario) VALUES ({$pedido_id}, {$producto->id}, {$unidades}, '{$talla}', {$precio})";
             $this->db->query($insert);
             
+            if (!$descontar_stock) continue;
             $sql_talla = "UPDATE productos_tallas SET stock = stock - {$unidades} WHERE producto_id={$producto->id} AND talla='{$talla}'";
             $this->db->query($sql_talla);
 
@@ -120,7 +129,7 @@ class Pedido {
     }
 
     public function getProductosByPedido($id){
-        $sql = "SELECT pr.*, lp.unidades, lp.talla FROM productos pr "
+        $sql = "SELECT pr.*, lp.unidades, lp.talla, COALESCE(lp.precio_unitario, pr.precio) AS precio FROM productos pr "
              . "INNER JOIN lineas_pedidos lp ON pr.id = lp.producto_id "
              . "WHERE lp.pedido_id={$id}";
         $productos = $this->db->query($sql);
@@ -159,14 +168,45 @@ class Pedido {
         return $this->db->query($sql);
     }
 
+    public function getHistorial($pedido_id){
+        $pedido_id = (int)$pedido_id;
+        try {
+            return $this->db->query("SELECT * FROM pedido_historial WHERE pedido_id = {$pedido_id} ORDER BY fecha ASC, id ASC");
+        } catch (mysqli_sql_exception $e) {
+            if((int)$e->getCode() === 1146) return false;
+            throw $e;
+        }
+    }
+
+    public function registrarMovimiento($estado_anterior, $estado_nuevo, $usuario_id = null){
+        $pedido_id = (int)$this->id;
+        $usuario_sql = $usuario_id === null ? 'NULL' : (string)(int)$usuario_id;
+        $estado_anterior_sql = $estado_anterior === null ? 'NULL' : "'" . $this->db->real_escape_string($estado_anterior) . "'";
+        $estado_nuevo = $this->db->real_escape_string($estado_nuevo);
+        $paqueteria = $this->paqueteria ?? '';
+        $numero_guia = $this->numero_guia ?? '';
+        $url_rastreo = $this->url_rastreo ?? '';
+        try {
+            return $this->db->query("INSERT INTO pedido_historial (pedido_id, estado_anterior, estado_nuevo, paqueteria, numero_guia, url_rastreo, usuario_id, fecha)
+                VALUES ({$pedido_id}, {$estado_anterior_sql}, '{$estado_nuevo}', '{$paqueteria}', '{$numero_guia}', '{$url_rastreo}', {$usuario_sql}, NOW())");
+        } catch (Throwable $e) {
+            return false;
+        }
+    }
+
     public function edit(){
-        $sql = "UPDATE pedidos SET estado='{$this->estado}' WHERE id={$this->id}";
+        $paqueteria = $this->paqueteria ?? '';
+        $numero_guia = $this->numero_guia ?? '';
+        $url_rastreo = $this->url_rastreo ?? '';
+        $sql = "UPDATE pedidos
+                SET estado='{$this->estado}', paqueteria='{$paqueteria}', numero_guia='{$numero_guia}', url_rastreo='{$url_rastreo}'
+                WHERE id={$this->id}";
         $save = $this->db->query($sql);
         return $save ? true : false;
     }
 
     public function getTotalVentas(){
-        $sql = "SELECT SUM(coste) as 'total' FROM pedidos";
+        $sql = "SELECT SUM(coste) as 'total' FROM pedidos WHERE estado NOT IN ('pending_payment', 'payment_failed', 'cancelled')";
         $result = $this->db->query($sql);
         return $result->fetch_object()->total;
     }
@@ -180,7 +220,7 @@ class Pedido {
     public function getVentasUltimaSemana(){
         $sql = "SELECT fecha, SUM(coste) as total 
                 FROM pedidos 
-                WHERE fecha >= DATE(NOW()) - INTERVAL 7 DAY 
+                WHERE fecha >= DATE(NOW()) - INTERVAL 7 DAY AND estado NOT IN ('pending_payment', 'payment_failed', 'cancelled') 
                 GROUP BY fecha 
                 ORDER BY fecha ASC";
         return $this->db->query($sql);
@@ -200,6 +240,8 @@ class Pedido {
         $sql = "SELECT p.nombre, p.imagen, SUM(lp.unidades) as total_vendido 
                 FROM lineas_pedidos lp 
                 INNER JOIN productos p ON lp.producto_id = p.id 
+                INNER JOIN pedidos ped ON ped.id = lp.pedido_id
+                WHERE ped.estado NOT IN ('pending_payment', 'payment_failed', 'cancelled')
                 GROUP BY p.id 
                 ORDER BY total_vendido DESC 
                 LIMIT 5";

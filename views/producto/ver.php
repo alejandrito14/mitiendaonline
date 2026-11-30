@@ -41,6 +41,17 @@
 
             <h2 class="text-primary my-3" id="productPrice"><?=Utils::formatPrice($pro->precio)?></h2>
             
+            <?php if(!empty($precios_mayoreo)): ?>
+                <div class="border rounded p-3 mb-3">
+                    <strong>Precios de mayoreo</strong>
+                    <ul class="mb-1 mt-2">
+                        <?php foreach($precios_mayoreo as $nivel): ?>
+                            <li>Desde <?=(int)$nivel['cantidad_minima']?> piezas: <?=Utils::formatPrice($nivel['precio'])?> por pieza</li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <small class="text-muted">Puedes combinar tallas de este producto. Si una talla tiene un precio menor, se conserva ese precio. No se acumula con cupones.</small>
+                </div>
+            <?php endif; ?>
             <p class="lead text-muted"><?=$pro->descripcion?></p>
             
             <div class="mt-4">
@@ -72,6 +83,10 @@
                             <input type="hidden" name="talla" value="Única">
                         <?php endif; ?>
 
+                        <div class="me-3" style="max-width: 100px;">
+                            <label class="form-label fw-bold small" for="cantidadProducto">Cantidad:</label>
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" class="form-control" id="cantidadProducto" name="cantidad" data-min="1" value="1" required>
+                        </div>
                         <button type="submit" class="btn btn-primary btn-lg px-4">Añadir al Carrito</button>
                     </form>
                     <?php if(!empty($whatsapp_url)): ?>

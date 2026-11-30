@@ -57,6 +57,32 @@ class Producto {
         return $this->db->query($sql);
     }
 
+    public function getPreciosMayoreo(){
+        $id = (int)$this->id;
+        $result = $this->db->query("SELECT cantidad_minima, precio FROM productos_mayoreo WHERE producto_id={$id} ORDER BY cantidad_minima");
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function savePreciosMayoreo($niveles){
+        $id = (int)$this->id;
+        $this->db->begin_transaction();
+        try {
+            $this->db->query("DELETE FROM productos_mayoreo WHERE producto_id={$id}");
+            $stmt = $this->db->prepare('INSERT INTO productos_mayoreo (producto_id, cantidad_minima, precio) VALUES (?, ?, ?)');
+            foreach($niveles as $nivel){
+                $cantidad = (int)$nivel['cantidad_minima'];
+                $precio = (float)$nivel['precio'];
+                $stmt->bind_param('iid', $id, $cantidad, $precio);
+                $stmt->execute();
+            }
+            $stmt->close();
+            $this->db->commit();
+        } catch (Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+    }
+
     // --- GESTIÓN DE TALLAS Y PRECIOS ---
 
     // Guardar stock Y PRECIO de una talla
