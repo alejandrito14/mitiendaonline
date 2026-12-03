@@ -37,6 +37,7 @@ if(isset($_GET['controller'], $_GET['action'])){
     $ajax_routes = [
         ['stripe', 'webhook'],
         ['pedido', 'createPaymentIntent'],
+        ['pedido', 'sincronizarPago'],
         ['pedido', 'calcularEnvioAjax'],
         ['codigopostal', 'estados'],
         ['codigopostal', 'municipios'],

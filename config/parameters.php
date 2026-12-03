@@ -1,4 +1,4 @@
-<?php
+    <?php
 // Cambia esto si tu carpeta se llama diferente
 define("base_url", rtrim(getenv('APP_BASE_URL') ?: "http://localhost:8888/mitiendaonline/", '/') . '/');
 

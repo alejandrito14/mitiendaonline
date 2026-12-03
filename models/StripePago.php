@@ -33,12 +33,22 @@ class StripePago {
         $stmt->close();
     }
 
-    public function procesarEvento($event): ?int {
+    public function procesarEvento($event): array {
         $type = (string)$event->type;
-        if (!in_array($type, ['payment_intent.succeeded', 'payment_intent.payment_failed'], true)) return null;
-        $intent = $event->data->object;
+        if (!in_array($type, ['payment_intent.succeeded', 'payment_intent.payment_failed'], true)) return ['status' => 'ignored_event', 'pedido_id' => null];
+        return $this->procesarIntento($event->data->object, (bool)$event->livemode, $type, (string)$event->id);
+    }
+
+    // Solo debe recibir un PaymentIntent consultado directamente a Stripe por el servidor.
+    public function confirmarIntentoConsultado($intent): array {
+        if (($intent->status ?? '') !== 'succeeded' || !isset($intent->livemode) || !is_bool($intent->livemode)) {
+            throw new RuntimeException('El pago no está confirmado.');
+        }
+        return $this->procesarIntento($intent, $intent->livemode, 'payment_intent.succeeded', null);
+    }
+
+    private function procesarIntento($intent, bool $live, string $type, ?string $eventId): array {
         $intentId = (string)$intent->id;
-        $eventId = (string)$event->id;
         $db = $this->db;
         $db->begin_transaction();
         try {
@@ -47,21 +57,31 @@ class StripePago {
             $stmt->execute();
             $row = $stmt->get_result()->fetch_assoc();
             $stmt->close();
-            if (!$row) { $db->commit(); return null; }
+            if (!$row) {
+                $db->commit();
+                error_log('Evento de Stripe sin intento asociado: ' . json_encode(['evento' => $eventId, 'tipo' => $type, 'payment_intent' => $intentId]));
+                return ['status' => 'unknown_payment_intent', 'pedido_id' => null];
+            }
             $pedidoId = (int)$row['pedido_id'];
-            if ((int)$event->livemode !== (int)$row['modo_produccion']) throw new RuntimeException('El entorno del pago no coincide.');
-            $stmt = $db->prepare('INSERT IGNORE INTO stripe_eventos (evento_id, tipo, payment_intent_id) VALUES (?, ?, ?)');
-            $stmt->bind_param('sss', $eventId, $type, $intentId);
-            $stmt->execute();
-            $newEvent = $stmt->affected_rows === 1;
-            $stmt->close();
-            if (!$newEvent || in_array($row['estado'], ['pagado', 'revision'], true)) { $db->commit(); return $type === 'payment_intent.succeeded' && in_array($row['estado'], ['pagado', 'revision'], true) ? $pedidoId : null; }
+            if ((int)$live !== (int)$row['modo_produccion']) throw new RuntimeException('El entorno del pago no coincide.');
+            $newEvent = true;
+            if ($eventId !== null) {
+                $stmt = $db->prepare('INSERT IGNORE INTO stripe_eventos (evento_id, tipo, payment_intent_id) VALUES (?, ?, ?)');
+                $stmt->bind_param('sss', $eventId, $type, $intentId);
+                $stmt->execute();
+                $newEvent = $stmt->affected_rows === 1;
+                $stmt->close();
+            }
+            if (!$newEvent || in_array($row['estado'], ['pagado', 'revision'], true)) {
+                $db->commit();
+                return ['status' => 'already_processed', 'pedido_id' => $type === 'payment_intent.succeeded' && in_array($row['estado'], ['pagado', 'revision'], true) ? $pedidoId : null];
+            }
             if ($type === 'payment_intent.payment_failed') {
                 $stmt = $db->prepare("UPDATE stripe_intentos SET estado='fallido' WHERE pedido_id=?");
                 $stmt->bind_param('i', $pedidoId); $stmt->execute(); $stmt->close();
                 $stmt = $db->prepare("UPDATE pedidos SET estado='payment_failed' WHERE id=? AND estado='pending_payment'");
                 $stmt->bind_param('i', $pedidoId); $stmt->execute(); $stmt->close();
-                $db->commit(); return null;
+                $db->commit(); return ['status' => 'payment_failed', 'pedido_id' => null];
             }
             if ((string)$intent->status !== 'succeeded') throw new RuntimeException('El pago no está confirmado.');
             $monto = (int)$intent->amount_received;
@@ -82,7 +102,7 @@ class StripePago {
             $stmt->bind_param('isss', $pedidoId, $intentId, $montoPesos, $moneda); $stmt->execute(); $stmt->close();
             NotificacionesPedido::encolar($db, $pedidoId);
             $db->commit();
-            return $pedidoId;
+            return ['status' => $revision ? 'payment_review' : 'payment_confirmed', 'pedido_id' => $pedidoId];
         } catch (Throwable $e) {
             $db->rollback();
             throw $e;

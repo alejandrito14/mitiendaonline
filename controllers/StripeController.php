@@ -21,9 +21,9 @@ class StripeController {
         }
         if (!$event) { http_response_code(400); echo '{"error":"invalid event"}'; return; }
         try {
-            $pedidoNotificado = (new StripePago())->procesarEvento($event);
-            http_response_code(200); echo '{"received":true}';
-            if ($pedidoNotificado !== null) NotificacionesPedido::procesarAlTerminar($pedidoNotificado);
+            $resultado = (new StripePago())->procesarEvento($event);
+            http_response_code(200); echo json_encode(['received' => true, 'status' => $resultado['status']]);
+            if ($resultado['pedido_id'] !== null) NotificacionesPedido::procesarAlTerminar($resultado['pedido_id']);
         } catch (Throwable $e) {
             error_log('No se pudo procesar un evento de Stripe: ' . get_class($e));
             http_response_code(500); echo '{"error":"processing"}';

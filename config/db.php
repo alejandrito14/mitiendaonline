@@ -18,7 +18,9 @@ class Database {
             $db->set_charset("utf8mb4");
             return $db;
         } catch (mysqli_sql_exception $e) {
-            die("Error real: " . $e->getMessage());
+            error_log('No se pudo conectar a la base de datos; código: ' . (int)$e->getCode());
+            http_response_code(503);
+            throw new RuntimeException('No se pudo conectar a la base de datos.');
         }
 
         return $db;

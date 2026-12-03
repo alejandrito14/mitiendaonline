@@ -154,7 +154,7 @@ class PedidoController {
             if (!is_string($token) || empty($_SESSION['stripe_checkout_csrf']) || !hash_equals($_SESSION['stripe_checkout_csrf'], $token)) {
                 http_response_code(403); echo json_encode(['error' => 'La sesión del pago expiró. Recarga la página.']); return;
             }
-            if (!StripeSettings::validate(STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY) || StripeSettings::webhookSecret() === '') {
+            if (!StripeSettings::validate(STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY)) {
                 http_response_code(503); echo json_encode(['error' => 'El pago con tarjeta aún no está configurado.']); return;
             }
             $antes = Utils::statsCarrito()['total_con_descuento'];
@@ -208,13 +208,16 @@ class PedidoController {
             $pedido->setMetodoPago('Tarjeta de Crédito/Débito');
             $stripePago = new StripePago($this->db);
             $pedidoId = $stripePago->registrarPedidoPendiente($pedido, $amount_cents, $currency, strpos(STRIPE_PUBLISHABLE_KEY, 'pk_live_') === 0);
+            $folio = str_pad((string)$pedidoId, 6, '0', STR_PAD_LEFT);
 
             $data = http_build_query([
                 'amount' => $amount_cents,
                 'currency' => $currency,
                 'payment_method_types[]' => 'card',
+                'description' => "Pedido #{$pedidoId} - Folio {$folio}",
                 'metadata[usuario_id]' => (string)$_SESSION['identity']->id,
-                'metadata[pedido_id]' => (string)$pedidoId
+                'metadata[pedido_id]' => (string)$pedidoId,
+                'metadata[folio]' => $folio
             ]);
 
             $ch = curl_init();
@@ -392,11 +395,50 @@ class PedidoController {
         $id = (int)($_GET['id'] ?? 0);
         $modelo = new Pedido(); $modelo->setId($id); $pedido = $modelo->getOne();
         if (!$pedido || (int)$pedido->usuario_id !== (int)$_SESSION['identity']->id) { http_response_code(404); return; }
+        if (empty($_SESSION['stripe_sync_csrf'])) $_SESSION['stripe_sync_csrf'] = bin2hex(random_bytes(32));
         if (in_array($pedido->estado, ['confirm', 'preparation', 'ready', 'sended', 'delivered'], true) && (int)($_SESSION['stripe_checkout_pedido'] ?? 0) === $id
             && hash_equals($_SESSION['stripe_checkout_carrito'] ?? '', self::firmaCarrito())) {
             unset($_SESSION['carrito'], $_SESSION['cupon'], $_SESSION['stripe_checkout_pedido'], $_SESSION['stripe_checkout_carrito']);
         }
         require 'views/pedido/esperar_pago.php';
+    }
+
+    // Reconsulta el pago en Stripe, sin confiar en estados enviados por el navegador.
+    public function sincronizarPago() {
+        header('Content-Type: application/json; charset=utf-8');
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST') { http_response_code(405); echo json_encode(['error' => 'method']); return; }
+        $token = $_POST['stripe_sync_csrf'] ?? '';
+        if (empty($_SESSION['identity']) || !is_string($token) || empty($_SESSION['stripe_sync_csrf']) || !hash_equals($_SESSION['stripe_sync_csrf'], $token)) {
+            http_response_code(403); echo json_encode(['error' => 'session']); return;
+        }
+        $pedidoId = (int)($_POST['pedido_id'] ?? 0);
+        try {
+            $usuarioId = (int)$_SESSION['identity']->id;
+            $stmt = $this->db->prepare('SELECT s.payment_intent_id, s.modo_produccion, p.estado AS estado_pedido FROM pedidos p LEFT JOIN stripe_intentos s ON s.pedido_id=p.id WHERE p.id=? AND p.usuario_id=?');
+            $stmt->bind_param('ii', $pedidoId, $usuarioId); $stmt->execute(); $intento = $stmt->get_result()->fetch_assoc(); $stmt->close();
+            if (!$intento) { http_response_code(404); echo json_encode(['error' => 'not_found']); return; }
+            if (!in_array($intento['estado_pedido'], ['pending_payment', 'payment_failed'], true)) { echo json_encode(['status' => 'reload']); return; }
+            $intentId = (string)$intento['payment_intent_id'];
+            if (!preg_match('/^pi_[A-Za-z0-9]+$/', $intentId) || !StripeSettings::validate(STRIPE_PUBLISHABLE_KEY, STRIPE_SECRET_KEY)
+                || (int)$intento['modo_produccion'] !== (int)(strpos(STRIPE_PUBLISHABLE_KEY, 'pk_live_') === 0)) {
+                throw new RuntimeException('No se puede consultar el intento de pago.');
+            }
+            if (!function_exists('curl_init')) throw new RuntimeException('cURL no está disponible.');
+            $ch = curl_init('https://api.stripe.com/v1/payment_intents/' . rawurlencode($intentId));
+            curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_USERPWD => STRIPE_SECRET_KEY . ':', CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => 15]);
+            $response = curl_exec($ch); $httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $curlError = curl_errno($ch); curl_close($ch);
+            if ($curlError || $httpCode !== 200 || !is_string($response)) throw new RuntimeException('No se pudo consultar Stripe.');
+            $intent = json_decode($response);
+            if (!is_object($intent) || ($intent->id ?? '') !== $intentId || !isset($intent->livemode) || !is_bool($intent->livemode)
+                || (int)$intent->livemode !== (int)$intento['modo_produccion']) throw new RuntimeException('Stripe devolvió un intento inválido.');
+            if (($intent->status ?? '') !== 'succeeded') { echo json_encode(['status' => 'pending', 'estado_pedido' => $intento['estado_pedido']]); return; }
+            $resultado = (new StripePago($this->db))->confirmarIntentoConsultado($intent);
+            if ($resultado['pedido_id'] !== null) NotificacionesPedido::procesarAlTerminar($resultado['pedido_id']);
+            echo json_encode(['status' => $resultado['status']]);
+        } catch (Throwable $e) {
+            error_log('No se pudo consultar el pago de Stripe; pedido ' . $pedidoId . ': ' . get_class($e));
+            http_response_code(503); echo json_encode(['error' => 'payment_check']);
+        }
     }
 
     public function confirmado(){

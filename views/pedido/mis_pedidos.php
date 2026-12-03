@@ -96,6 +96,9 @@
                                 <a href="<?=base_url?>pedido/detalle?id=<?=$ped->id?>" class="btn btn-sm btn-outline-primary">
                                     <i class="bi bi-eye"></i> Detalle
                                 </a>
+                                <?php if(in_array($ped->estado, ['pending_payment', 'payment_failed'], true) && $ped->metodo_pago === 'Tarjeta de Crédito/Débito'): ?>
+                                    <a href="<?=base_url?>pedido/esperarPago?id=<?=(int)$ped->id?>" class="btn btn-sm btn-outline-secondary">Revisar pago</a>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endwhile; ?>
