@@ -29,6 +29,7 @@
                 <thead class="table-dark">
                     <tr>
                         <th>Nombre</th>
+                        <th>Estatus</th>
                         <th class="text-center">Productos asignados</th>
                         <th class="text-end">Acciones</th>
                     </tr>
@@ -39,28 +40,23 @@
                             <?php
                                 $categoria_id = (int)$categoria->id;
                                 $productos_asignados = (int)$categoria->productos_asignados;
-                                $form_editar_id = 'editar-categoria-' . $categoria_id;
                             ?>
                             <tr>
                                 <td>
-                                    <form id="<?=$form_editar_id?>" action="<?=base_url?>categoria/editar" method="POST">
-                                        <input type="hidden" name="id" value="<?=$categoria_id?>">
-                                        <label class="visually-hidden" for="nombre-categoria-<?=$categoria_id?>">Nombre de la categoría</label>
-                                        <input type="text" id="nombre-categoria-<?=$categoria_id?>" name="nombre" class="form-control" value="<?=htmlspecialchars($categoria->nombre, ENT_QUOTES, 'UTF-8')?>" maxlength="100" required>
-                                    </form>
+                                    <?=htmlspecialchars($categoria->nombre, ENT_QUOTES, 'UTF-8')?>
                                 </td>
+                                <td><span class="badge <?=(int)$categoria->activo === 1 ? 'bg-success' : 'bg-secondary'?>"><?=(int)$categoria->activo === 1 ? 'Activo' : 'Desactivado'?></span></td>
                                 <td class="text-center">
                                     <span class="badge <?=$productos_asignados > 0 ? 'bg-primary' : 'bg-secondary'?>">
                                         <?=$productos_asignados?>
                                     </span>
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    <button type="submit" form="<?=$form_editar_id?>" class="btn btn-sm btn-primary" title="Guardar nombre">
-                                        <i class="bi bi-pencil"></i> Guardar
-                                    </button>
+                                    <a href="<?=base_url?>categoria/editar?id=<?=$categoria_id?>" class="btn btn-sm btn-primary" title="Editar categoría">
+                                        <i class="bi bi-pencil"></i> Editar
+                                    </a>
                                     <form action="<?=base_url?>categoria/eliminar" method="POST" class="d-inline" onsubmit="return confirm('¿Eliminar esta categoría? Solo se puede eliminar si no tiene productos asignados.');">
-                                        <input type="hidden" name="id" value="<?=$categoria_id?>">
-                                        <button type="submit" class="btn btn-sm btn-danger" title="Eliminar categoría">
+                                        <button type="submit" name="id" value="<?=$categoria_id?>" class="btn btn-sm btn-danger" title="Eliminar categoría">
                                             <i class="bi bi-trash"></i> Eliminar
                                         </button>
                                     </form>
@@ -69,7 +65,7 @@
                         <?php endwhile; ?>
                     <?php else: ?>
                         <tr>
-                            <td colspan="3" class="text-center text-muted">No hay categorías registradas.</td>
+                            <td colspan="4" class="text-center text-muted">No hay categorías registradas.</td>
                         </tr>
                     <?php endif; ?>
                 </tbody>

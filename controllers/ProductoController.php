@@ -32,11 +32,12 @@ class ProductoController {
         $min_price = isset($_GET['min_price']) && $_GET['min_price'] != '' ? (float)$_GET['min_price'] : null;
         $max_price = isset($_GET['max_price']) && $_GET['max_price'] != '' ? (float)$_GET['max_price'] : null;
         $sort = isset($_GET['sort']) ? $_GET['sort'] : 'new'; 
-        $limit = 6; 
-        $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
-        $offset = ($page - 1) * $limit;
+        $limit = 12;
         $total_products = $producto->getCount($min_price, $max_price);
-        $total_pages = ceil($total_products / $limit);
+        $total_pages = (int)ceil($total_products / $limit);
+        $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
+        $page = max(1, min($page, max(1, $total_pages)));
+        $offset = ($page - 1) * $limit;
         $productos = $producto->getPaginated($limit, $offset, $min_price, $max_price, $sort);
         require_once 'views/producto/destacados.php';
     }
@@ -132,11 +133,20 @@ class ProductoController {
         Utils::isAdmin();
         if(isset($_POST)){
             $nombre = isset($_POST['nombre']) ? $_POST['nombre'] : false;
+            $codigo = $_POST['codigo'] ?? '';
             $descripcion = isset($_POST['descripcion']) ? $_POST['descripcion'] : false;
             $precio = isset($_POST['precio']) ? $_POST['precio'] : 0;
             $categoria = isset($_POST['categoria']) ? $_POST['categoria'] : false;
             $oferta = isset($_POST['oferta']) ? $_POST['oferta'] : 'NO';
             $tipo_variante = isset($_POST['tipo_variante']) ? $_POST['tipo_variante'] : 'unico';
+
+            if(!is_string($codigo) || !preg_match('/^.{0,100}$/us', trim($codigo))){
+                $_SESSION['mayoreo_error'] = 'El código del producto debe tener como máximo 100 caracteres. Si seleccionaste imágenes, vuelve a seleccionarlas.';
+                $_SESSION['mayoreo_form'] = $_POST;
+                header('Location:'.base_url.(isset($_GET['id']) ? 'producto/editar?id='.(int)$_GET['id'] : 'producto/crear'));
+                return;
+            }
+            $codigo = trim($codigo);
             
             $niveles = [];
             $cantidades = $_POST['mayoreo_cantidad'] ?? [];
@@ -177,6 +187,7 @@ class ProductoController {
             if($nombre && $categoria){
                 $producto = new Producto();
                 $producto->setNombre($nombre);
+                $producto->setCodigo($codigo);
                 $producto->setDescripcion($descripcion);
                 $producto->setPrecio($precio);
                 $producto->setCategoria_id($categoria);

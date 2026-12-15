@@ -1334,3 +1334,18 @@ footer.bg-light .text-center {
     background: #fff;
     padding: 0.25rem;
 }
+
+.catalog-pagination {
+    --bs-pagination-color: #343a40;
+    --bs-pagination-bg: #e9ecef;
+    --bs-pagination-border-color: #ced4da;
+    --bs-pagination-hover-color: #212529;
+    --bs-pagination-hover-bg: #d3d7db;
+    --bs-pagination-hover-border-color: #adb5bd;
+    --bs-pagination-focus-color: #212529;
+    --bs-pagination-focus-bg: #d3d7db;
+    --bs-pagination-focus-box-shadow: 0 0 0 0.2rem rgba(108, 117, 125, 0.3);
+    --bs-pagination-active-color: #fff;
+    --bs-pagination-active-bg: #495057;
+    --bs-pagination-active-border-color: #495057;
+}

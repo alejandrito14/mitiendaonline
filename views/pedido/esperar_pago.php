@@ -8,7 +8,7 @@
             <p>Recibimos tu pago. Revisaremos las existencias o los datos del pedido antes de prepararlo.</p>
         <?php elseif($pedido->estado === 'payment_failed'): ?>
             <h1 class="h3 text-danger">No se completó el pago</h1>
-            <p>Puedes volver al carrito y realizar otro intento.</p>
+            <p>Para intentar nuevamente, agrega los productos al carrito.</p>
         <?php else: ?>
             <h1 class="h3">Estamos confirmando tu pago</h1>
             <p>Tu pedido #<?=(int)$pedido->id?> está registrado. La confirmación puede tardar unos momentos; también puedes consultarlo en Mis pedidos.</p>

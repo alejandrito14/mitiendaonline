@@ -23,6 +23,11 @@ class CategoriaController {
             $categoria = new Categoria();
             $categoria->setId($id);
             $categoria = $categoria->getOne();
+            if(!$categoria || (int)$categoria->activo !== 1){
+                http_response_code(404);
+                echo '<h1>La categoría no existe</h1>';
+                return;
+            }
             
             // Conseguir los productos
             $producto = new Producto();
@@ -55,11 +60,13 @@ class CategoriaController {
 
         if($_SERVER['REQUEST_METHOD'] === 'POST'){
             $nombre = trim($_POST['nombre'] ?? '');
-            if($nombre === ''){
-                $_SESSION['categoria_error'] = 'Escribe un nombre para la categoría.';
+            $activo = $_POST['activo'] ?? '';
+            if($nombre === '' || !in_array($activo, ['0', '1'], true)){
+                $_SESSION['categoria_error'] = 'Escribe un nombre y selecciona un estatus válido para la categoría.';
             } else {
                 $categoria = new Categoria();
                 $categoria->setNombre($nombre);
+                $categoria->setActivo($activo);
                 if($categoria->save()){
                     $_SESSION['categoria_success'] = 'Categoría creada correctamente.';
                 } else {
@@ -74,19 +81,35 @@ class CategoriaController {
     public function editar(){
         Utils::isAdmin();
 
+        if($_SERVER['REQUEST_METHOD'] === 'GET'){
+            $id = (int)($_GET['id'] ?? 0);
+            $modelo = new Categoria();
+            $modelo->setId($id);
+            $categoria = $id > 0 ? $modelo->getOne() : false;
+            if(!$categoria){
+                $_SESSION['categoria_error'] = 'La categoría no existe.';
+                header('Location:'.base_url.'categoria/index');
+                return;
+            }
+            require_once 'views/categoria/crear.php';
+            return;
+        }
+
         if($_SERVER['REQUEST_METHOD'] === 'POST'){
             $id = (int)($_POST['id'] ?? 0);
             $nombre = trim($_POST['nombre'] ?? '');
+            $activo = $_POST['activo'] ?? '';
             $categoria = new Categoria();
 
-            if($id <= 0 || $nombre === ''){
-                $_SESSION['categoria_error'] = 'El ID y el nombre de la categoría son obligatorios.';
+            if($id <= 0 || $nombre === '' || !in_array($activo, ['0', '1'], true)){
+                $_SESSION['categoria_error'] = 'El ID, el nombre y un estatus válido son obligatorios.';
             } else {
                 $categoria->setId($id);
                 if(!$categoria->getOne()){
                     $_SESSION['categoria_error'] = 'La categoría no existe.';
                 } else {
                     $categoria->setNombre($nombre);
+                    $categoria->setActivo($activo);
                     if($categoria->edit()){
                         $_SESSION['categoria_success'] = 'Categoría actualizada correctamente.';
                     } else {

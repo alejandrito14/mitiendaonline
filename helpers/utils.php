@@ -25,6 +25,12 @@ class Utils {
         return $categorias;
     }
 
+    public static function showCategoriasActivas(){
+        require_once 'models/Categoria.php';
+        $categoria = new Categoria();
+        return $categoria->getActivas();
+    }
+
     public static function showImage($nombre_archivo){
         $ruta_fisica = 'assets/img/' . $nombre_archivo;
         if(!empty($nombre_archivo) && file_exists($ruta_fisica)){

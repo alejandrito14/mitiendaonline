@@ -3,6 +3,7 @@ class Producto {
     private $id;
     private $categoria_id;
     private $nombre;
+    private $codigo;
     private $descripcion;
     private $precio;
     private $stock;
@@ -20,6 +21,7 @@ class Producto {
     function setId($id) { $this->id = $id; }
     function setCategoria_id($categoria_id) { $this->categoria_id = $categoria_id; }
     function setNombre($nombre) { $this->nombre = $this->db->real_escape_string($nombre); }
+    function setCodigo($codigo) { $this->codigo = $this->db->real_escape_string($codigo); }
     function setDescripcion($descripcion) { $this->descripcion = $this->db->real_escape_string($descripcion); }
     function setPrecio($precio) { $this->precio = $this->db->real_escape_string($precio); }
     function setStock($stock) { $this->stock = $this->db->real_escape_string($stock); }
@@ -220,15 +222,15 @@ class Producto {
     }
 
     public function save() {
-        $sql = "INSERT INTO productos (categoria_id, nombre, descripcion, precio, stock, oferta, fecha, imagen, activo) 
-                VALUES ({$this->categoria_id}, '{$this->nombre}', '{$this->descripcion}', {$this->precio}, 0, '{$this->oferta}', CURDATE(), '{$this->imagen}', 1);";
+        $sql = "INSERT INTO productos (categoria_id, nombre, codigo, descripcion, precio, stock, oferta, fecha, imagen, activo)
+                VALUES ({$this->categoria_id}, '{$this->nombre}', '{$this->codigo}', '{$this->descripcion}', {$this->precio}, 0, '{$this->oferta}', CURDATE(), '{$this->imagen}', 1);";
         $save = $this->db->query($sql);
         if($save){ return $this->db->insert_id; }
         return false;
     }
 
     public function edit(){
-        $sql = "UPDATE productos SET nombre='{$this->nombre}', descripcion='{$this->descripcion}', precio={$this->precio}, categoria_id={$this->categoria_id}, oferta='{$this->oferta}'";
+        $sql = "UPDATE productos SET nombre='{$this->nombre}', codigo='{$this->codigo}', descripcion='{$this->descripcion}', precio={$this->precio}, categoria_id={$this->categoria_id}, oferta='{$this->oferta}'";
         if($this->imagen != null){ $sql .= ", imagen='{$this->imagen}'"; }
         $sql .= " WHERE id={$this->id};";
         return $this->db->query($sql);

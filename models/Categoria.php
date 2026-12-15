@@ -3,6 +3,7 @@ class Categoria {
     // CAMBIO: Propiedades públicas para acceso directo desde la vista
     public $id;
     public $nombre;
+    public $activo = 1;
     private $db;
 
     public function __construct() {
@@ -14,6 +15,7 @@ class Categoria {
     function getNombre() { return $this->nombre; }
     function setId($id) { $this->id = (int)$id; }
     function setNombre($nombre) { $this->nombre = $this->db->real_escape_string($nombre); }
+    function setActivo($activo) { $this->activo = (int)$activo; }
 
     // Listar todas las categorías
     public function getAll() {
@@ -21,12 +23,16 @@ class Categoria {
         return $categorias;
     }
 
+    public function getActivas() {
+        return $this->db->query("SELECT * FROM categorias WHERE activo = 1 ORDER BY id ASC");
+    }
+
     // Listar categorías incluyendo la cantidad de productos asignados.
     public function getAllWithProductCount() {
         $sql = "SELECT c.*, COUNT(p.id) AS productos_asignados
                 FROM categorias c
                 LEFT JOIN productos p ON p.categoria_id = c.id
-                GROUP BY c.id, c.nombre
+                GROUP BY c.id, c.nombre, c.activo
                 ORDER BY c.id ASC";
         return $this->db->query($sql);
     }
@@ -47,14 +53,14 @@ class Categoria {
 
     // Guardar categoría
     public function save(){
-        $sql = "INSERT INTO categorias (nombre) VALUES ('{$this->nombre}');";
+        $sql = "INSERT INTO categorias (nombre, activo) VALUES ('{$this->nombre}', {$this->activo});";
         $save = $this->db->query($sql);
         return $save ? true : false;
     }
     
     // Editar categoría
     public function edit(){
-        $sql = "UPDATE categorias SET nombre='{$this->nombre}' WHERE id={$this->id}";
+        $sql = "UPDATE categorias SET nombre='{$this->nombre}', activo={$this->activo} WHERE id={$this->id}";
         $save = $this->db->query($sql);
         return $save ? true : false;
     }

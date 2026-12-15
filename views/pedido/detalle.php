@@ -88,7 +88,7 @@
     <?php if(in_array($pedido->estado, ['pending_payment', 'payment_failed', 'payment_review'], true)): ?>
         <div class="col-12 mb-4"><div class="alert alert-warning mb-0">
             <?php if($pedido->estado === 'pending_payment'): ?>Este pedido está pendiente de confirmación de pago.
-            <?php elseif($pedido->estado === 'payment_failed'): ?>El pago no se completó. Puedes volver al carrito para intentar nuevamente.
+            <?php elseif($pedido->estado === 'payment_failed'): ?>El pago no se completó. Para intentar nuevamente, agrega los productos al carrito.
             <?php else: ?>El pago se recibió, pero el pedido necesita revisión de existencias o datos antes de prepararse.
                 <?php if(isset($_SESSION['admin']) && !empty($revision_pago)): ?>
                     <div class="mt-2"><strong>Motivo:</strong> <?=htmlspecialchars($revision_pago, ENT_QUOTES, 'UTF-8')?></div>
@@ -280,6 +280,7 @@
                             <tr>
                                 <th>Imagen</th>
                                 <th>Nombre</th>
+                                <?php if(isset($_SESSION['admin'])): ?><th>Código</th><?php endif; ?>
                                 <th>Precio</th>
                                 <th>Unidades</th>
                             </tr>
@@ -298,6 +299,9 @@
                                             <br><span class="badge bg-secondary text-light mt-1">Talla: <?=$producto->talla?></span>
                                         <?php endif; ?>
                                     </td>
+                                    <?php if(isset($_SESSION['admin'])): ?>
+                                        <td><?=htmlspecialchars((string)($producto->codigo ?? ''), ENT_QUOTES, 'UTF-8')?></td>
+                                    <?php endif; ?>
                                     
                                     <td><?=Utils::formatPrice($producto->precio)?></td>
                                     

@@ -196,31 +196,33 @@
     <?php endif; ?>
 </div>
 
-<?php 
-    // Mantener parámetros en la URL
-    $url_params = "";
-    if(isset($_GET['min_price'])) $url_params .= "&min_price=".$_GET['min_price'];
-    if(isset($_GET['max_price'])) $url_params .= "&max_price=".$_GET['max_price'];
-    if(isset($_GET['sort'])) $url_params .= "&sort=".$_GET['sort'];
+<?php
+    $filtros_paginacion = array_intersect_key($_GET, array_flip(['min_price', 'max_price', 'sort']));
+    $url_params = $filtros_paginacion ? '&amp;' . htmlspecialchars(http_build_query($filtros_paginacion), ENT_QUOTES, 'UTF-8') : '';
+    $inicio_bloque = (int)(floor(($page - 1) / 10) * 10) + 1;
+    $fin_bloque = min($inicio_bloque + 9, $total_pages);
 ?>
 
 <?php if(isset($total_pages) && $total_pages > 1): ?>
-    <nav aria-label="Navegación de páginas" class="mt-4">
-        <ul class="pagination justify-content-center">
-            
-            <li class="page-item <?= ($page <= 1) ? 'disabled' : '' ?>">
-                <a class="page-link" href="<?=base_url?>producto/index?page=<?=($page-1)?><?=$url_params?>">Anterior</a>
-            </li>
+    <nav aria-label="Navegación de páginas" class="d-flex justify-content-center w-100 mt-4">
+        <ul class="pagination pagination-sm catalog-pagination justify-content-center flex-wrap mb-0">
+            <?php if($inicio_bloque > 1): ?>
+                <li class="page-item">
+                    <a class="page-link" href="<?=base_url?>producto/index?page=<?=($inicio_bloque-1)?><?=$url_params?>">Anterior</a>
+                </li>
+            <?php endif; ?>
 
-            <?php for($i = 1; $i <= $total_pages; $i++): ?>
+            <?php for($i = $inicio_bloque; $i <= $fin_bloque; $i++): ?>
                 <li class="page-item <?= ($i == $page) ? 'active' : '' ?>">
-                    <a class="page-link" href="<?=base_url?>producto/index?page=<?=$i?><?=$url_params?>"><?= $i ?></a>
+                    <a class="page-link" href="<?=base_url?>producto/index?page=<?=$i?><?=$url_params?>" <?=$i == $page ? 'aria-current="page"' : ''?>><?= $i ?></a>
                 </li>
             <?php endfor; ?>
 
-            <li class="page-item <?= ($page >= $total_pages) ? 'disabled' : '' ?>">
-                <a class="page-link" href="<?=base_url?>producto/index?page=<?=($page+1)?><?=$url_params?>">Siguiente</a>
-            </li>
+            <?php if($fin_bloque < $total_pages): ?>
+                <li class="page-item">
+                    <a class="page-link" href="<?=base_url?>producto/index?page=<?=($fin_bloque+1)?><?=$url_params?>">Siguiente</a>
+                </li>
+            <?php endif; ?>
             
         </ul>
     </nav>

@@ -48,7 +48,7 @@
         $is_cart_active = $current_controller === 'carrito' && $current_action === 'index';
         $search_category_id = isset($_POST['categoria_id']) ? (int)$_POST['categoria_id'] : 0;
         $categorias_menu = [];
-        $categorias_resultado = Utils::showCategorias();
+        $categorias_resultado = Utils::showCategoriasActivas();
         while($categoria_menu = $categorias_resultado->fetch_object()){
             $categorias_menu[] = $categoria_menu;
         }

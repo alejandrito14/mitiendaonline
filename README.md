@@ -28,6 +28,14 @@ También puedes copiar `config/mail.php.example` como `config/mail.php` y usar e
 
 Para SMTP sobre SSL usa normalmente `SMTP_PORT=465` y `SMTP_ENCRYPTION=ssl`. En producción, `APP_BASE_URL` debe usar HTTPS.
 
+## Estatus de categorías
+
+Ejecuta una vez `sql/categorias_estatus.sql` en la base de datos. Las categorías existentes quedan activas. En Crear o Editar categoría se puede cambiar el estatus; las desactivadas se ocultan de los menús y de su página de categoría. Sus productos conservan su propio estatus y pueden seguir apareciendo en la tienda.
+
+## Código de productos
+
+Ejecuta una vez `sql/productos_codigo.sql` en la base de datos antes de usar el campo. El código es opcional y se captura al crear o editar un producto. En el detalle de un pedido solo lo ve el administrador; se muestra el código actual del producto, también en pedidos anteriores.
+
 ## Precios de mayoreo
 
 Antes de utilizar esta función, ejecuta una vez `sql/precios_mayoreo.sql` en la base de datos de la tienda. La migración crea `productos_mayoreo` y agrega `precio_unitario` a `lineas_pedidos`; no modifica los precios de los productos existentes. Haz un respaldo antes de aplicar cambios al esquema.

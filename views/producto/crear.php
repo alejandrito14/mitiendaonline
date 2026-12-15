@@ -2,6 +2,7 @@
     $titulo = "Crear nuevo producto";
     $url_action = base_url."producto/save";
     $nombre_val = "";
+    $codigo_val = "";
     $desc_val = "";
     $precio_val = "";
     $cat_val = "";
@@ -20,6 +21,7 @@
         $titulo = "Editar producto: " . $pro->nombre;
         $url_action = base_url."producto/save?id=".$pro->id;
         $nombre_val = $pro->nombre;
+        $codigo_val = $pro->codigo ?? '';
         $desc_val = $pro->descripcion;
         $precio_val = $pro->precio;
         $cat_val = $pro->categoria_id;
@@ -37,6 +39,7 @@
 <?php if(!empty($_SESSION['mayoreo_form'])):
     $form = $_SESSION['mayoreo_form'];
     $nombre_val = $form['nombre'] ?? $nombre_val;
+    $codigo_val = is_string($form['codigo'] ?? null) ? $form['codigo'] : $codigo_val;
     $desc_val = $form['descripcion'] ?? $desc_val;
     $precio_val = $form['precio'] ?? $precio_val;
     $cat_val = $form['categoria'] ?? $cat_val;
@@ -66,6 +69,11 @@ endif; ?>
         <div class="mb-3">
             <label class="form-label">Nombre</label>
             <input type="text" name="nombre" class="form-control" value="<?=htmlspecialchars((string)$nombre_val, ENT_QUOTES, 'UTF-8')?>" required>
+        </div>
+
+        <div class="mb-3">
+            <label for="codigo" class="form-label">Código (opcional)</label>
+            <input type="text" id="codigo" name="codigo" class="form-control" maxlength="100" value="<?=htmlspecialchars((string)$codigo_val, ENT_QUOTES, 'UTF-8')?>">
         </div>
 
         <div class="mb-3">

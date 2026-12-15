@@ -60,6 +60,7 @@
                     <tr>
                         <th>ID</th>
                         <th>Imagen</th>
+                        <th>Código</th>
                         <th>Nombre</th>
                         <th>Precio Base</th> <th>Stock Total</th>
                         <th>Estado</th>
@@ -75,6 +76,8 @@
                             <td class="text-center" style="width: 80px;">
                                 <img src="<?=Utils::showImage($pro->imagen)?>" class="img-fluid rounded border" style="max-height: 50px;">
                             </td>
+
+                            <td><?=($pro->codigo ?? '') !== '' ? htmlspecialchars((string)$pro->codigo, ENT_QUOTES, 'UTF-8') : '—'?></td>
                             
                             <td>
                                 <?=$pro->nombre;?>

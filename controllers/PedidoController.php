@@ -107,11 +107,10 @@ class PedidoController {
                 }
                 
                 if($save){
+                    unset($_SESSION['carrito'], $_SESSION['cupon']);
                     $pedido->registrarMovimiento(null, 'confirm', $_SESSION['identity']->id ?? null);
                     if ($avisoEncolado) NotificacionesPedido::procesarAlTerminar((int)$pedido->getId());
                     $_SESSION['pedido'] = "complete";
-                    unset($_SESSION['carrito']);
-                    unset($_SESSION['cupon']);
                     header("Location:".base_url."pedido/confirmado");
                 }else{
                     $_SESSION['pedido'] = "failed";
@@ -396,9 +395,12 @@ class PedidoController {
         $modelo = new Pedido(); $modelo->setId($id); $pedido = $modelo->getOne();
         if (!$pedido || (int)$pedido->usuario_id !== (int)$_SESSION['identity']->id) { http_response_code(404); return; }
         if (empty($_SESSION['stripe_sync_csrf'])) $_SESSION['stripe_sync_csrf'] = bin2hex(random_bytes(32));
-        if (in_array($pedido->estado, ['confirm', 'preparation', 'ready', 'sended', 'delivered'], true) && (int)($_SESSION['stripe_checkout_pedido'] ?? 0) === $id
+        if ((int)($_SESSION['stripe_checkout_pedido'] ?? 0) === $id
             && hash_equals($_SESSION['stripe_checkout_carrito'] ?? '', self::firmaCarrito())) {
             unset($_SESSION['carrito'], $_SESSION['cupon'], $_SESSION['stripe_checkout_pedido'], $_SESSION['stripe_checkout_carrito']);
+            // El encabezado ya se generó; volver a cargarlo con el carrito actualizado.
+            header('Location:'.base_url.'pedido/esperarPago?id='.$id);
+            return;
         }
         require 'views/pedido/esperar_pago.php';
     }
