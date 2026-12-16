@@ -45,6 +45,7 @@ if(isset($_GET['controller'], $_GET['action'])){
         ['codigopostal', 'buscarCP'],
         ['codigopostal', 'asentamientos'],
         ['favorito', 'add'],
+        ['inventario', 'exportar'],
     ];
     foreach($ajax_routes as $route){
         if($_GET['controller'] === $route[0] && $_GET['action'] === $route[1]){
@@ -80,5 +81,5 @@ if(!$is_ajax_route){
     require_once 'views/layout/footer.php';
 }
 
-ob_end_flush(); // <--- 2. FIN DEL BUFFER (Aquí se envía todo el HTML junto al navegador)
+if (ob_get_level() > 0) ob_end_flush(); // Algunas descargas cierran el buffer antes de enviar el archivo.
 ?>

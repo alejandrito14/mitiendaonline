@@ -130,7 +130,8 @@ class ProductoController {
     }
 
     public function save(){
-        Utils::isAdmin();
+        if (empty($_SESSION['admin'])) { http_response_code(403); return; }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($_POST['producto_csrf'] ?? null) || empty($_SESSION['producto_csrf']) || !hash_equals($_SESSION['producto_csrf'], $_POST['producto_csrf'])) { http_response_code(400); return; }
         if(isset($_POST)){
             $nombre = isset($_POST['nombre']) ? $_POST['nombre'] : false;
             $codigo = $_POST['codigo'] ?? '';
@@ -242,10 +243,10 @@ class ProductoController {
                         $cantidad = (int)$cantidad;
                         $precio_t = isset($tallas_precio[$talla]) && $tallas_precio[$talla] > 0 ? $tallas_precio[$talla] : $precio;
                         if($cantidad >= 0) {
-                            $producto->saveStockTalla($talla, $cantidad, $precio_t);
+                            $producto->saveStockTalla($talla, $cantidad, $precio_t, !isset($_GET['id']));
                         }
                     }
-                    $producto->updateStockTotal();
+
 
                     if(isset($_FILES['galeria'])){
                         $count = count($_FILES['galeria']['name']);

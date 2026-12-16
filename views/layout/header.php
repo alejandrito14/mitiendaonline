@@ -121,6 +121,7 @@
                                     <li><hr class="dropdown-divider"></li>
                                     <li><a class="dropdown-item" href="<?=base_url?>categoria/index">Gestionar Categorías</a></li>
                                     <li><a class="dropdown-item" href="<?=base_url?>producto/gestion">Gestionar Productos</a></li>
+                                    <li><a class="dropdown-item" href="<?=base_url?>inventario/index">Movimientos de inventario</a></li>
                                     <li><a class="dropdown-item" href="<?=base_url?>banner/gestion">Gestionar Banners</a></li>
                                     <li><a class="dropdown-item" href="<?=base_url?>codigopostal/gestion">Importar CP</a></li>
                                     <li><a class="dropdown-item" href="<?=base_url?>cupon/gestion">Gestionar Cupones</a></li>
@@ -166,7 +167,7 @@
                     <a class="store-nav-link <?=$is_home ? 'active' : ''?>" href="<?=base_url?>">Inicio</a>
                     <a class="store-nav-link" href="<?=base_url?>#carouselOfertas">Ofertas</a>
                     <div class="store-category-links d-none d-lg-flex align-items-center gap-2">
-                        <?php foreach($categorias_menu as $categoria_menu): ?>
+                        <?php foreach(array_slice($categorias_menu, 0, 4) as $categoria_menu): ?>
                             <?php $is_active_category = $active_category_id === (int)$categoria_menu->id; ?>
                             <a class="store-category-chip <?=$is_active_category ? 'active' : ''?>" href="<?=base_url?>categoria/ver?id=<?=$categoria_menu->id?>" <?=$is_active_category ? 'aria-current="page"' : ''?>><?=htmlspecialchars($categoria_menu->nombre, ENT_QUOTES, 'UTF-8')?></a>
                         <?php endforeach; ?>

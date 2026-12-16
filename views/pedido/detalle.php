@@ -1,3 +1,4 @@
+<?php if (empty($_SESSION['pedido_csrf'])) $_SESSION['pedido_csrf'] = bin2hex(random_bytes(32)); ?>
 <style>
     /* ESTILOS PARA LA LÍNEA DE TIEMPO (TRACKING) */
     .tracking-track {
@@ -67,9 +68,11 @@
         </a>
         
         <?php if($pedido->estado == 'confirm'): ?>
-            <a href="<?=base_url?>pedido/cancelar?id=<?=$pedido->id?>" class="btn btn-outline-danger" onclick="return confirm('¿Seguro que quieres cancelar? El stock se devolverá.');">
-                <i class="bi bi-x-circle"></i> Cancelar Pedido
-            </a>
+            <form action="<?=base_url?>pedido/cancelar" method="post" class="d-inline" onsubmit="return confirm('¿Seguro que quieres cancelar? El stock se devolverá.');">
+                <input type="hidden" name="id" value="<?=(int)$pedido->id?>">
+                <input type="hidden" name="pedido_csrf" value="<?=htmlspecialchars($_SESSION['pedido_csrf'], ENT_QUOTES, 'UTF-8')?>">
+                <button type="submit" class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Cancelar Pedido</button>
+            </form>
         <?php endif; ?>
     </div>
 </div>
@@ -78,7 +81,7 @@
     <div class="col-12"><div class="alert alert-success"><?=htmlspecialchars($_SESSION['pedido_estado_success'], ENT_QUOTES, 'UTF-8')?></div></div>
     <?php unset($_SESSION['pedido_estado_success']); ?>
 <?php endif; ?>
-<?php if(isset($_SESSION['admin']) && !empty($_SESSION['pedido_estado_error']) && in_array($pedido->estado, ['pending_payment', 'payment_failed', 'payment_review'], true)): ?>
+<?php if(!empty($_SESSION['pedido_estado_error']) && (!isset($_SESSION['admin']) || in_array($pedido->estado, ['pending_payment', 'payment_failed', 'payment_review'], true))): ?>
     <div class="col-12"><div class="alert alert-danger"><?=htmlspecialchars($_SESSION['pedido_estado_error'], ENT_QUOTES, 'UTF-8')?></div></div>
     <?php unset($_SESSION['pedido_estado_error']); ?>
 <?php endif; ?>
@@ -159,6 +162,7 @@
                 <?php endif; ?>
                 <form action="<?=base_url?>pedido/estado" method="POST" class="row g-3 align-items-end" id="pedido-estado-form">
                     <input type="hidden" name="pedido_id" value="<?=$pedido->id?>">
+                    <input type="hidden" name="pedido_csrf" value="<?=htmlspecialchars($_SESSION['pedido_csrf'], ENT_QUOTES, 'UTF-8')?>">
                     <div class="col-md-4">
                         <label class="form-label" for="pedido-estado">Estado del pedido</label>
                         <select name="estado" id="pedido-estado" class="form-select">
@@ -169,6 +173,7 @@
                             <option value="delivered" <?=$pedido->estado == "delivered" ? 'selected' : '';?>>Entregado</option>
                             <option value="cancelled" <?=$pedido->estado == "cancelled" ? 'selected' : '';?>>Cancelado</option>
                         </select>
+                        <div class="form-text">Solo los pedidos confirmados pueden cancelarse; los estados no pueden retroceder.</div>
                     </div>
                     <div class="col-md-4" id="datos-rastreo" <?=in_array($pedido->estado, ['sended', 'delivered'], true) ? '' : 'hidden'?> >
                         <label class="form-label" for="paqueteria">Paquetería</label>
@@ -235,6 +240,23 @@
             </div>
         </div>
         </div>
+    <?php endif; ?>
+
+    <?php if(isset($_SESSION['admin'])): ?>
+    <div class="col-12 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header bg-dark text-white">
+                <i class="bi bi-person-lines-fill"></i> Información de contacto
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4"><strong>Nombre:</strong> <?=htmlspecialchars(trim(($pedido->usuario_nombre ?? '') . ' ' . ($pedido->usuario_apellidos ?? '')) ?: 'No disponible', ENT_QUOTES, 'UTF-8')?></div>
+                    <div class="col-md-4"><strong>Correo:</strong> <?=htmlspecialchars(trim($pedido->usuario_email ?? '') ?: 'No disponible', ENT_QUOTES, 'UTF-8')?></div>
+                    <div class="col-md-4"><strong>Teléfono o celular:</strong> <?=htmlspecialchars(trim($pedido->usuario_telefono ?? '') ?: 'No disponible', ENT_QUOTES, 'UTF-8')?></div>
+                </div>
+            </div>
+        </div>
+    </div>
     <?php endif; ?>
 
     <div class="col-12">

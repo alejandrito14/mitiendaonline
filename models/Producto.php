@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/Inventario.php';
 class Producto {
     private $id;
     private $categoria_id;
@@ -88,18 +89,26 @@ class Producto {
     // --- GESTIÓN DE TALLAS Y PRECIOS ---
 
     // Guardar stock Y PRECIO de una talla
-    public function saveStockTalla($talla, $cantidad, $precio_talla){
-        // Limpieza básica para evitar SQL Injection en talla
-        $talla = $this->db->real_escape_string($talla);
-        
-        $check = $this->db->query("SELECT id FROM productos_tallas WHERE producto_id={$this->id} AND talla='$talla'");
-        
-        if($check && $check->num_rows > 0){
-            $sql = "UPDATE productos_tallas SET stock={$cantidad}, precio={$precio_talla} WHERE producto_id={$this->id} AND talla='$talla'";
-        } else {
-            $sql = "INSERT INTO productos_tallas VALUES(NULL, {$this->id}, '$talla', {$cantidad}, {$precio_talla})";
-        }
-        $this->db->query($sql);
+    public function saveStockTalla($talla, $cantidad, $precio_talla, $productoNuevo = false){
+        $producto = (int)$this->id; $talla = (string)$talla; $precio = (float)$precio_talla;
+        $this->db->begin_transaction();
+        try {
+            $q = $this->db->prepare('SELECT id FROM productos WHERE id=? FOR UPDATE');
+            $q->bind_param('i', $producto); $q->execute(); $q->close();
+            $q = $this->db->prepare('SELECT id FROM productos_tallas WHERE producto_id=? AND talla=? FOR UPDATE');
+            $q->bind_param('is', $producto, $talla); $q->execute(); $rows = $q->get_result()->fetch_all(MYSQLI_ASSOC); $q->close();
+            if (count($rows) > 1) throw new RuntimeException('Hay tallas duplicadas para este producto.');
+            if ($rows) {
+                $id = (int)$rows[0]['id'];
+                $q = $this->db->prepare('UPDATE productos_tallas SET precio=? WHERE id=?');
+                $q->bind_param('di', $precio, $id); $q->execute(); $q->close();
+            } else {
+                $q = $this->db->prepare('INSERT INTO productos_tallas (producto_id,talla,stock,precio) VALUES (?,?,0,?)');
+                $q->bind_param('isd', $producto, $talla, $precio); $q->execute(); $id = (int)$this->db->insert_id; $q->close();
+                if ($productoNuevo && $cantidad > 0) (new Inventario($this->db))->mover($id, (int)$cantidad, 'saldo_inicial', 'Saldo inicial', '', null, isset($_SESSION['identity']->id) ? (int)$_SESSION['identity']->id : null, "inicial:$id");
+            }
+            $this->db->commit();
+        } catch (Throwable $e) { $this->db->rollback(); throw $e; }
     }
 
     // Obtener tallas, stocks Y PRECIOS

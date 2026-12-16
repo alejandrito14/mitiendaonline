@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../helpers/notificaciones_pedido.php';
+require_once __DIR__ . '/Inventario.php';
 
 class StripePago {
     private $db;
@@ -110,36 +111,7 @@ class StripePago {
     }
     // Se ejecuta dentro de una transacción; bloquea y valida todas las tallas antes de descontar.
     private function descontarExistencias(int $pedidoId): ?string {
-        $db = $this->db;
-        $stmt = $db->prepare('SELECT producto_id, talla, SUM(unidades) AS unidades FROM lineas_pedidos WHERE pedido_id=? GROUP BY producto_id, talla ORDER BY producto_id, talla');
-        $stmt->bind_param('i', $pedidoId); $stmt->execute();
-        $lines = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
-        if (!$lines) return 'El pedido no tiene productos.';
-        $totales = [];
-        foreach ($lines as $line) {
-            $product = (int)$line['producto_id']; $units = (int)$line['unidades']; $size = $line['talla'];
-            if ($units <= 0) return 'El pedido contiene una cantidad inválida.';
-            $stmt = $db->prepare('SELECT id, stock FROM productos_tallas WHERE producto_id=? AND talla=? FOR UPDATE');
-            $stmt->bind_param('is', $product, $size); $stmt->execute();
-            $sizes = $stmt->get_result()->fetch_all(MYSQLI_ASSOC); $stmt->close();
-            if (count($sizes) !== 1 || (int)$sizes[0]['stock'] < $units) return 'No hay existencias suficientes para completar el pedido.';
-            $totales[$product] = ($totales[$product] ?? 0) + $units;
-        }
-        foreach ($totales as $product => $units) {
-            $stmt = $db->prepare('SELECT stock FROM productos WHERE id=? FOR UPDATE');
-            $stmt->bind_param('i', $product); $stmt->execute(); $stock = $stmt->get_result()->fetch_assoc(); $stmt->close();
-            if (!$stock || (int)$stock['stock'] < $units) return 'No hay existencias suficientes para completar el pedido.';
-        }
-        foreach ($lines as $line) {
-            $product = (int)$line['producto_id']; $units = (int)$line['unidades']; $size = $line['talla'];
-            $stmt = $db->prepare('UPDATE productos_tallas SET stock=stock-? WHERE producto_id=? AND talla=?');
-            $stmt->bind_param('iis', $units, $product, $size); $stmt->execute(); $stmt->close();
-        }
-        foreach ($totales as $product => $units) {
-            $stmt = $db->prepare('UPDATE productos SET stock=stock-? WHERE id=?');
-            $stmt->bind_param('ii', $units, $product); $stmt->execute(); $stmt->close();
-        }
-        return null;
+        return (new Inventario($this->db))->venta($pedidoId);
     }
 
     public function resolverRevision(int $pedidoId): bool {

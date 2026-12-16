@@ -588,7 +588,8 @@ class PedidoController {
     }
 
     public function estado(){
-        Utils::isAdmin();
+        if (empty($_SESSION['admin'])) { http_response_code(403); return; }
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($_POST['pedido_csrf'] ?? null) || empty($_SESSION['pedido_csrf']) || !hash_equals($_SESSION['pedido_csrf'], $_POST['pedido_csrf'])) { http_response_code(400); return; }
         if(isset($_POST['pedido_id']) && isset($_POST['estado'])){
             $id = (int)$_POST['pedido_id'];
             $estado = trim($_POST['estado']);
@@ -616,12 +617,26 @@ class PedidoController {
                 header('Location:'.base_url.'pedido/detalle?id='.$id);
                 return;
             }
+            if (!$estadoAnterior || ($estadoAnterior->estado === 'cancelled' && $estado !== 'cancelled')) {
+                $_SESSION['pedido_estado_error'] = 'No es posible reactivar un pedido cancelado.';
+                header('Location:'.base_url.'pedido/detalle?id='.$id); return;
+            }
+            if ($estado === 'cancelled' && $estadoAnterior->estado !== 'cancelled') {
+                try {
+                    if (!$pedido->cancelar()) throw new RuntimeException('Solo se pueden cancelar pedidos confirmados.');
+                    $pedido->registrarMovimiento($estadoAnterior->estado, 'cancelled', $_SESSION['identity']->id ?? null);
+                    $_SESSION['pedido_estado_success'] = 'Pedido cancelado e inventario restaurado.';
+                } catch (Throwable $e) {
+                    $_SESSION['pedido_estado_error'] = 'No se pudo cancelar el pedido. Solo se pueden cancelar pedidos confirmados; revisa sus variantes.';
+                }
+                header('Location:'.base_url.'pedido/detalle?id='.$id); return;
+            }
             $pedido->setEstado($estado);
             $pedido->setPaqueteria($paqueteria);
             $pedido->setNumeroGuia($numero_guia);
             $pedido->setUrlRastreo($url_rastreo);
             if(!$pedido->edit()){
-                $_SESSION['pedido_estado_error'] = 'No se pudo actualizar el pedido. Verifica que la migración SQL esté aplicada.';
+                $_SESSION['pedido_estado_error'] = 'No se pudo actualizar el pedido. El estado no puede retroceder ni reactivar un pedido cancelado.';
             } elseif($estadoAnterior && $estadoAnterior->estado !== $estado){
                 $pedido->registrarMovimiento($estadoAnterior->estado, $estado, $_SESSION['identity']->id ?? null);
             }
@@ -632,16 +647,20 @@ class PedidoController {
     }
 
     public function cancelar(){
-        if(isset($_SESSION['identity']) && isset($_GET['id'])){
-            $id = $_GET['id'];
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !is_string($_POST['pedido_csrf'] ?? null) || empty($_SESSION['pedido_csrf']) || !hash_equals($_SESSION['pedido_csrf'], $_POST['pedido_csrf'])) { http_response_code(400); return; }
+        if(isset($_SESSION['identity']) && isset($_POST['id'])){
+            $id = (int)$_POST['id'];
             $pedido = new Pedido();
             $pedido->setId($id);
             $ped = $pedido->getOne();
-            
-            if($ped->usuario_id == $_SESSION['identity']->id || isset($_SESSION['admin'])){
+
+            if($ped && ($ped->usuario_id == $_SESSION['identity']->id || isset($_SESSION['admin']))){
                 if($ped->estado == 'confirm'){
-                    if($pedido->cancelar()){
-                        $pedido->registrarMovimiento('confirm', 'cancelled', $_SESSION['identity']->id ?? null);
+                    try {
+                        if($pedido->cancelar()) $pedido->registrarMovimiento('confirm', 'cancelled', $_SESSION['identity']->id ?? null);
+                    } catch (Throwable $e) {
+                        error_log('No se pudo cancelar el pedido: '.get_class($e));
+                        $_SESSION['pedido_estado_error'] = 'No se pudo cancelar el pedido ni restaurar el inventario.';
                     }
                 }
             }

@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/Inventario.php';
 class Pedido {
     private $id;
     private $usuario_id;
@@ -98,28 +99,12 @@ class Pedido {
             $insert = "INSERT INTO lineas_pedidos (pedido_id, producto_id, unidades, talla, precio_unitario) VALUES ({$pedido_id}, {$producto->id}, {$unidades}, '{$talla}', {$precio})";
             $this->db->query($insert);
             
-            if (!$descontar_stock) continue;
-            $sql_talla = "UPDATE productos_tallas SET stock = stock - {$unidades} WHERE producto_id={$producto->id} AND talla='{$talla}'";
-            $this->db->query($sql_talla);
-
-            $sql_global = "UPDATE productos SET stock = stock - {$unidades} WHERE id={$producto->id}";
-            $this->db->query($sql_global);
+        }
+        if ($descontar_stock) {
+            $error = (new Inventario($this->db))->venta((int)$pedido_id, isset($_SESSION['identity']->id) ? (int)$_SESSION['identity']->id : null);
+            if ($error !== null) throw new RuntimeException($error);
         }
         return true;
-    }
-
-    public function restaurarStock(){
-        $productos = $this->getProductosByPedido($this->id);
-        while($pro = $productos->fetch_object()){
-            $talla = $pro->talla;
-            $unidades = $pro->unidades;
-            
-            $sql_talla = "UPDATE productos_tallas SET stock = stock + {$unidades} WHERE producto_id={$pro->id} AND talla='{$talla}'";
-            $this->db->query($sql_talla);
-
-            $sql_global = "UPDATE productos SET stock = stock + {$unidades} WHERE id={$pro->id}";
-            $this->db->query($sql_global);
-        }
     }
 
     public function getOneByUser(){
@@ -143,7 +128,7 @@ class Pedido {
     }
 
     public function getOne(){
-        $sql = "SELECT p.*, u.nombre AS usuario_nombre, u.apellidos AS usuario_apellidos, u.email AS usuario_email "
+        $sql = "SELECT p.*, u.nombre AS usuario_nombre, u.apellidos AS usuario_apellidos, u.email AS usuario_email, u.telefono AS usuario_telefono "
              . "FROM pedidos p INNER JOIN usuarios u ON p.usuario_id = u.id "
              . "WHERE p.id = {$this->id}";
         $pedido = $this->db->query($sql);
@@ -195,14 +180,19 @@ class Pedido {
     }
 
     public function edit(){
-        $paqueteria = $this->paqueteria ?? '';
-        $numero_guia = $this->numero_guia ?? '';
-        $url_rastreo = $this->url_rastreo ?? '';
-        $sql = "UPDATE pedidos
-                SET estado='{$this->estado}', paqueteria='{$paqueteria}', numero_guia='{$numero_guia}', url_rastreo='{$url_rastreo}'
-                WHERE id={$this->id}";
-        $save = $this->db->query($sql);
-        return $save ? true : false;
+        $id = (int)$this->id;
+        $this->db->begin_transaction();
+        try {
+            $q = $this->db->prepare('SELECT estado FROM pedidos WHERE id=? FOR UPDATE');
+            $q->bind_param('i', $id); $q->execute(); $row = $q->get_result()->fetch_assoc(); $q->close();
+            $orden = ['confirm'=>0, 'preparation'=>1, 'ready'=>2, 'sended'=>3, 'delivered'=>4];
+            if (!$row || !isset($orden[$row['estado']], $orden[$this->estado]) || $orden[$this->estado] < $orden[$row['estado']]) {
+                $this->db->rollback(); return false;
+            }
+            $sql = "UPDATE pedidos SET estado='{$this->estado}', paqueteria='".($this->paqueteria ?? '')."', numero_guia='".($this->numero_guia ?? '')."', url_rastreo='".($this->url_rastreo ?? '')."' WHERE id={$id}";
+            $this->db->query($sql);
+            $this->db->commit(); return true;
+        } catch (Throwable $e) { $this->db->rollback(); throw $e; }
     }
 
     public function getTotalVentas(){
@@ -227,12 +217,17 @@ class Pedido {
     }
 
     public function cancelar(){
-        $sql = "UPDATE pedidos SET estado='cancelled' WHERE id={$this->id}";
-        $save = $this->db->query($sql);
-        if($save){
-            $this->restaurarStock();
-        }
-        return $save ? true : false;
+        $id = (int)$this->id;
+        $this->db->begin_transaction();
+        try {
+            $q = $this->db->prepare('SELECT estado FROM pedidos WHERE id=? FOR UPDATE');
+            $q->bind_param('i', $id); $q->execute(); $pedido = $q->get_result()->fetch_assoc(); $q->close();
+            if (!$pedido || $pedido['estado'] !== 'confirm') { $this->db->rollback(); return false; }
+            (new Inventario($this->db))->cancelarPedido($id, isset($_SESSION['identity']->id) ? (int)$_SESSION['identity']->id : null);
+            $q = $this->db->prepare("UPDATE pedidos SET estado='cancelled' WHERE id=? AND estado='confirm'");
+            $q->bind_param('i', $id); $q->execute(); $q->close();
+            $this->db->commit(); return true;
+        } catch (Throwable $e) { $this->db->rollback(); throw $e; }
     }
 
     // --- NUEVO: TOP 5 PRODUCTOS MÁS VENDIDOS ---

@@ -71,3 +71,19 @@ Se genera un aviso por pedido al registrar una compra por transferencia o cuando
 ```
 
 Ajusta el dominio, la ruta de PHP y la ruta de la instalación a tu servidor. El proceso necesita acceso a la base de datos y a la configuración de la aplicación. El enlace incluido en el correo usa `APP_BASE_URL`. Si un proceso se interrumpe justo después de que el servidor SMTP acepte el correo y antes de registrar su resultado, el reintento podría generar un aviso duplicado.
+
+## Movimientos de inventario
+
+Antes de actualizar la aplicación, respalda la base de datos y pausa las ventas y los cambios de productos. En la base de la tienda, ejecuta `sql/inventario_movimientos.sql` y después despliega el código. El script conserva las existencias por talla y registra un saldo inicial; no reconstruye movimientos anteriores. Ejecutarlo de nuevo no agrega un saldo inicial a una talla que ya tenga movimientos.
+
+Antes de instalar, comprueba que no haya variantes duplicadas, existencias negativas o diferencias entre el total del producto y la suma de sus tallas. Corrige las diferencias antes de crear el saldo inicial:
+
+```sql
+SELECT producto_id, talla, COUNT(*) AS variantes FROM productos_tallas GROUP BY producto_id, talla HAVING COUNT(*) > 1;
+SELECT id, producto_id, talla, stock FROM productos_tallas WHERE stock < 0;
+SELECT p.id, p.nombre, p.stock AS total_producto, COALESCE(SUM(pt.stock), 0) AS total_tallas
+FROM productos p LEFT JOIN productos_tallas pt ON pt.producto_id = p.id
+GROUP BY p.id, p.nombre, p.stock HAVING p.stock <> COALESCE(SUM(pt.stock), 0);
+```
+
+En **Cuenta → Movimientos de inventario**, el administrador puede registrar entradas, salidas y devoluciones aptas para venta, y consultar las últimas 200 coincidencias. El botón **Exportar a Excel** descarga todas las coincidencias de los filtros aplicados en un archivo `.xlsx` (requiere las extensiones PHP ZIP y XMLWriter). Las devoluciones requieren un pedido enviado o entregado y no pueden superar las unidades vendidas pendientes de devolución. Para modificar existencias de productos existentes, utiliza esta pantalla; el formulario del producto conserva la edición de precios. Las ventas por transferencia se descuentan al crear el pedido y las de Stripe al confirmarse el pago. Un pedido confirmado puede cancelarse una sola vez y restaura sus unidades; los estados posteriores no retroceden. Los pedidos confirmados anteriores a la instalación se restauran según sus líneas. La devolución física y el reembolso de dinero son procesos separados; la cancelación no reembolsa automáticamente en Stripe.

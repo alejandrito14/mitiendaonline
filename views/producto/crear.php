@@ -1,4 +1,5 @@
 <?php 
+    if (empty($_SESSION['producto_csrf'])) $_SESSION['producto_csrf'] = bin2hex(random_bytes(32));
     $titulo = "Crear nuevo producto";
     $url_action = base_url."producto/save";
     $nombre_val = "";
@@ -65,6 +66,7 @@ endif; ?>
 
 <div class="card shadow p-4 mb-5">
     <form action="<?=$url_action?>" method="POST" enctype="multipart/form-data">
+        <input type="hidden" name="producto_csrf" value="<?=htmlspecialchars($_SESSION['producto_csrf'], ENT_QUOTES, 'UTF-8')?>">
         
         <div class="mb-3">
             <label class="form-label">Nombre</label>
@@ -120,7 +122,7 @@ endif; ?>
         <div class="card bg-light mb-3 border-secondary">
             <div class="card-header fw-bold bg-secondary text-white">Stock y Precios por Variante</div>
             <div class="card-body">
-                
+                <?php if (!empty($edit)): ?><div class="alert alert-info">Para cambiar las existencias, utiliza <a href="<?=base_url?>inventario/index">Movimientos de inventario</a>.</div><?php endif; ?>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Tipo de Producto:</label>
                     <select name="tipo_variante" id="tipo_variante" class="form-select" onchange="mostrarStock()">
@@ -138,7 +140,7 @@ endif; ?>
                             $stock = getVal($stocks_tallas, $t, 'stock'); $price = getVal($stocks_tallas, $t, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold mb-1"><?=$t?></label>
-                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_ropa_adulto[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_ropa_adulto[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" <?=!empty($edit) ? "readonly" : ""?> data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_ropa_adulto[<?=$t?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
@@ -154,7 +156,7 @@ endif; ?>
                              $stock = getVal($stocks_tallas, $t, 'stock'); $price = getVal($stocks_tallas, $t, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold">T-<?=$t?></label>
-                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_ropa_nino[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_ropa_nino[<?=$t?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" <?=!empty($edit) ? "readonly" : ""?> data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_ropa_nino[<?=$t?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
@@ -170,7 +172,7 @@ endif; ?>
                              $stock = getVal($stocks_tallas, $i, 'stock'); $price = getVal($stocks_tallas, $i, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold"><?=$i?></label>
-                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_calzado_adulto[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_calzado_adulto[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" <?=!empty($edit) ? "readonly" : ""?> data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_calzado_adulto[<?=$i?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
@@ -186,7 +188,7 @@ endif; ?>
                              $stock = getVal($stocks_tallas, $i, 'stock'); $price = getVal($stocks_tallas, $i, 'precio'); ?>
                         <div class="col-3 col-md-2 mb-3 border p-2 bg-white">
                             <label class="fw-bold"><?=$i?></label>
-                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_calzado_nino[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" data-min="0">
+                            <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_calzado_nino[<?=$i?>]" class="form-control text-center mb-1 form-control-sm" placeholder="Stock" value="<?=$stock?>" <?=!empty($edit) ? "readonly" : ""?> data-min="0">
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><?=Utils::getMonedaSymbol()?></span>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" pattern="[0-9]+(\.[0-9]{1,2})?" name="precio_calzado_nino[<?=$i?>]" class="form-control text-center" placeholder="Precio" value="<?=$price?>">
@@ -198,7 +200,7 @@ endif; ?>
 
                 <div id="block_unico" class="stock-block" style="display:none;">
                     <label class="form-label">Stock General:</label>
-                    <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_unico" class="form-control" value="<?=(isset($stocks_tallas['Única']['stock']) ? $stocks_tallas['Única']['stock'] : 0)?>" data-min="0">
+                    <input type="text" inputmode="numeric" data-numeric="integer" pattern="[0-9]+" name="stock_unico" class="form-control" value="<?=(isset($stocks_tallas['Única']['stock']) ? $stocks_tallas['Única']['stock'] : 0)?>" <?=!empty($edit) ? "readonly" : ""?> data-min="0">
                 </div>
             </div>
         </div>
